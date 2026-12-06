@@ -183,7 +183,7 @@ export default function AccountMenu() {
                   </span>
                 ) : (
                   <span className="flex items-center gap-1 text-2xs font-bold text-amber-300">
-                    <ShieldAlert size={13} /> Needed for closed beta
+                    <ShieldAlert size={13} /> Link required
                   </span>
                 )}
               </div>
@@ -194,11 +194,11 @@ export default function AccountMenu() {
                     Linked as <strong className="text-white">@{discordStatus.discordUsername}</strong>.
                   </p>
                   {discordStatus.inGuild ? (
-                    <p className="text-pb-mint">You're in the PETABLOCKS Discord. All servers unlocked.</p>
+                    <p className="text-pb-mint">You're in the PETABLOCKS Discord. Ready to play.</p>
                   ) : (
                     <>
                       <p className="text-amber-200">
-                        Join the PETABLOCKS Discord server to unlock closed beta servers.
+                        Join the PETABLOCKS Discord server to play Season 2 and linked servers.
                       </p>
                       <Button
                         variant="discord"
@@ -217,7 +217,7 @@ export default function AccountMenu() {
               ) : (
                 <div className="mt-3 space-y-2.5">
                   <p className="text-xs text-pb-muted">
-                    Link your Minecraft account with Discord to unlock closed beta servers. This
+                    Link your Minecraft account with Discord to play Season 2 and sync your network rank. This
                     page updates by itself once you finish in the browser.
                   </p>
                   <Button

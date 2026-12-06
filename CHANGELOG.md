@@ -3,6 +3,21 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-06
+### Added
+- **Backend Playtime & Session Sync**:
+  - Automatically syncs per-instance playtime and session counts to `my.petablocks.com/api/public/launcher/stats` on session start and exit, and hydrates/merges remote stats into local `launcher-state.json` on startup.
+- **Granular Role & Account Status Enforcement**:
+  - Enforces `accountStatus === 'active'`, `discord_linked`, `beta_role`, and `patreon_role` policies in both the React UI (`src/state/access.ts`) and Rust launch gate (`src-tauri/src/launch.rs`).
+- **Retryable Discord Verification Error State**:
+  - Surfaces a retryable `"Verify Discord status"` prompt in `SetupChecklist` and blocks gated launches fail-closed with a clear error message if `my.petablocks.com` is unreachable.
+
+### Changed
+- **Public Release Branding & Season 2 Launch**:
+  - Removed hardcoded `BETA` badges from `SplashScreen` and `TitleBar`, replaced `"closed beta"` gating copy across `AccountMenu`, `SetupChecklist`, and `access.ts`, renamed `"Beta Impression"` feedback category to `"General Feedback"`, and updated `launcher-config.json` (`petablocks-s2` policy set to `discord_linked` with public launch announcements).
+- **Repo Hygiene**:
+  - Removed unused `launcher-manifest-create2.json` from the repository root.
+
 ## [1.20.1] - 2026-11-17
 ### Added
 - **One-Click Modpack Resync**:

@@ -85,7 +85,7 @@ const CATEGORIES: {
   },
   {
     id: "feedback",
-    label: "Beta Impression",
+    label: "General Feedback",
     desc: "Share general thoughts on performance, UI, or gameplay",
     icon: MessageSquareHeart,
     placeholderTitle: "e.g., Smooth install & update experience on Windows 11",

@@ -630,16 +630,39 @@ pub async fn launch_game(app: AppHandle, mut req: LaunchRequest) -> Result<(), S
         );
     }
 
-    // 4. Backend enforcement of Closed Beta Discord link & guild membership
+    // 4. Backend fail-closed enforcement of Discord link, account status, and role policies
     //    (skipped for instances whose access policy is public)
-    if crate::config::instance_requires_discord(&req.instance_id) {
-        if let Ok(discord) = crate::community::check_discord_link(&verified_profile.uuid).await {
-            if !discord.linked || !discord.in_guild {
-                return Err(
-                    "Launch blocked: Please link your Discord account and join the PETABLOCKS Discord server to play."
-                        .into(),
-                );
-            }
+    let access_policy = crate::config::instance_access_policy(&req.instance_id);
+    if access_policy != "public" {
+        let discord = crate::community::check_discord_link(&verified_profile.uuid)
+            .await
+            .map_err(|_| {
+                "Launch blocked: Could not verify your Discord & account status with my.petablocks.com. Please check your internet connection and try again."
+                    .to_string()
+            })?;
+        if discord.account_status.as_deref().unwrap_or("active") != "active" {
+            return Err(
+                "Launch blocked: Your PETABLOCKS account is currently restricted. Contact staff on Discord if you believe this is a mistake."
+                    .into(),
+            );
+        }
+        if !discord.linked || !discord.in_guild {
+            return Err(
+                "Launch blocked: Please link your Discord account and join the PETABLOCKS Discord server to play."
+                    .into(),
+            );
+        }
+        if access_policy == "beta_role" && !discord.beta_eligible {
+            return Err(
+                "Launch blocked: This server requires the Beta Tester role in the PETABLOCKS Discord."
+                    .into(),
+            );
+        }
+        if access_policy == "patreon_role" && !discord.patreon_eligible {
+            return Err(
+                "Launch blocked: This server requires an active Patreon Supporter role in the PETABLOCKS Discord."
+                    .into(),
+            );
         }
     }
 
@@ -711,7 +734,7 @@ pub async fn launch_game(app: AppHandle, mut req: LaunchRequest) -> Result<(), S
     vars.insert("assets_root", assets_dir.to_string_lossy().to_string());
     vars.insert("assets_index_name", asset_index_id);
     vars.insert("auth_uuid", verified_profile.uuid.clone());
-    vars.insert("auth_access_token", mc_access_token);
+    vars.insert("auth_access_token", mc_access_token.clone());
     vars.insert("clientid", "acbc8721-204e-4445-8c3f-962fa445d718".into());
     vars.insert("auth_xuid", "0".into());
     vars.insert("user_type", "msa".into());
@@ -788,9 +811,26 @@ pub async fn launch_game(app: AppHandle, mut req: LaunchRequest) -> Result<(), S
     #[cfg(windows)]
     assign_child_to_job_object(game_pid);
 
-    // Record session start (+1 session) and notify frontend
+    // Record session start (+1 session), notify frontend, and sync to pb-auth
     let initial_state = crate::sync::record_session_start(&req.instance_id);
     let _ = app.emit("playtime-updated", (&req.instance_id, &initial_state));
+    {
+        let uuid_sync = verified_profile.uuid.clone();
+        let inst_sync = req.instance_id.clone();
+        let token_sync = mc_access_token.clone();
+        let st_sync = initial_state.clone();
+        tokio::spawn(async move {
+            crate::community::sync_launcher_stats(
+                &uuid_sync,
+                &inst_sync,
+                st_sync.total_playtime_seconds,
+                st_sync.sessions_played,
+                st_sync.last_played_epoch,
+                &token_sync,
+            )
+            .await;
+        });
+    }
 
     let server_addr = req.server_address.clone();
     let rpc_headline = rpc_details(req.instance_name.as_deref());
@@ -1012,6 +1052,17 @@ pub async fn launch_game(app: AppHandle, mut req: LaunchRequest) -> Result<(), S
         .await
         {
             let _ = app_wait.emit("playtime-updated", (&inst_id, &final_state));
+            if let Some((prof, tok)) = crate::auth::get_active_mc_session() {
+                crate::community::sync_launcher_stats(
+                    &prof.uuid,
+                    &inst_id,
+                    final_state.total_playtime_seconds,
+                    final_state.sessions_played,
+                    final_state.last_played_epoch,
+                    &tok,
+                )
+                .await;
+            }
         }
         crate::community::update_discord_rpc("In PETABLOCKS Launcher", "Ready to Play");
         if let Some(main_win) = app_wait.get_webview_window("main") {

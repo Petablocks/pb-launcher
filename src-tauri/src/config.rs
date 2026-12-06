@@ -261,17 +261,18 @@ fn set_active(config: &LauncherConfig) {
     }
 }
 
-/// Whether launching this instance requires a linked Discord account with guild membership.
-/// Unknown instances and instances without an explicit `public` policy stay gated.
-pub fn instance_requires_discord(instance_id: &str) -> bool {
+/// Returns the configured access policy for an instance (`"public"`, `"discord_linked"`,
+/// `"beta_role"`, or `"patreon_role"`). Unknown instances default to `"discord_linked"`.
+pub fn instance_access_policy(instance_id: &str) -> String {
     let Ok(guard) = ACTIVE.read() else {
-        return true;
+        return "discord_linked".to_string();
     };
-    !guard
+    guard
         .instances
         .iter()
         .find(|i| i.id == instance_id)
-        .is_some_and(|i| i.access_policy.as_deref() == Some("public"))
+        .and_then(|i| i.access_policy.clone())
+        .unwrap_or_else(|| "discord_linked".to_string())
 }
 
 async fn fetch_remote() -> Option<(LauncherConfig, String)> {
@@ -332,9 +333,9 @@ mod tests {
 
     #[test]
     fn access_policy_defaults_to_gated() {
-        assert!(instance_requires_discord("petablocks-s2"));
-        assert!(!instance_requires_discord("petablocks-create2"));
-        assert!(instance_requires_discord("unknown-instance"));
+        assert_eq!(instance_access_policy("petablocks-s2"), "discord_linked");
+        assert_eq!(instance_access_policy("petablocks-create2"), "public");
+        assert_eq!(instance_access_policy("unknown-instance"), "discord_linked");
     }
 
     fn doc(instance_patch: serde_json::Value) -> String {

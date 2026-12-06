@@ -143,6 +143,7 @@ interface LauncherContextValue {
   /** True until the cached session restore attempt has finished. */
   restoringSession: boolean;
   discordStatus: DiscordLinkStatus | null;
+  discordError: string | null;
   refreshDiscord: () => Promise<DiscordLinkStatus | null>;
 
   runtimeOf: (instanceId: string) => InstanceRuntime;
@@ -302,6 +303,10 @@ export function LauncherProvider({ children }: { children: ReactNode }) {
 
   const uuid = session?.profile.uuid ?? null;
 
+  const [discordError, setDiscordError] = useState<string | null>(null);
+  const discordErrorRef = useRef(discordError);
+  discordErrorRef.current = discordError;
+
   const refreshDiscord = useCallback(async (): Promise<DiscordLinkStatus | null> => {
     const current = sessionRef.current;
     if (!current || !inTauri) return null;
@@ -310,8 +315,10 @@ export function LauncherProvider({ children }: { children: ReactNode }) {
       // Ignore a response for an account that was signed out while the request was in flight.
       if (sessionRef.current?.profile.uuid !== current.profile.uuid) return null;
       setDiscordStatus(status);
+      setDiscordError(null);
       return status;
-    } catch {
+    } catch (e) {
+      setDiscordError(e instanceof Error ? e.message : String(e));
       return null;
     }
   }, []);
@@ -319,6 +326,7 @@ export function LauncherProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!uuid) {
       setDiscordStatus(null);
+      setDiscordError(null);
       return;
     }
     refreshDiscord();
@@ -492,7 +500,7 @@ export function LauncherProvider({ children }: { children: ReactNode }) {
     async (inst: Instance) => {
       if (inst.status !== "playable" || isAnyActive()) return;
       const current = sessionRef.current;
-      const blocker = getPlayBlocker(inst, current, discordRef.current);
+      const blocker = getPlayBlocker(inst, current, discordRef.current, discordErrorRef.current);
       if (blocker || !current) {
         patch(inst.id, { error: blocker?.message ?? "Sign in to play." });
         return;
@@ -667,6 +675,7 @@ export function LauncherProvider({ children }: { children: ReactNode }) {
     cancelSignIn,
     restoringSession,
     discordStatus,
+    discordError,
     refreshDiscord,
     runtimeOf,
     activeInstanceId,

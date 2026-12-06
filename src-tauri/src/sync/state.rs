@@ -203,3 +203,29 @@ pub fn add_playtime_delta(instance_id: &str, delta_seconds: u64) -> InstanceStat
     }
     state
 }
+
+/// Merge remote playtime & session counts from `pb-auth` into local state using `max(local, remote)`.
+/// Returns `Some(updated_state)` if local state was updated.
+pub fn merge_remote_stats(
+    instance_id: &str,
+    remote_playtime_seconds: u64,
+    remote_sessions: u32,
+) -> Option<InstanceState> {
+    let _guard = STATE_LOCK.lock().ok();
+    let mut state = load_state_unlocked(instance_id);
+    let mut changed = false;
+    if remote_playtime_seconds > state.total_playtime_seconds {
+        state.total_playtime_seconds = remote_playtime_seconds;
+        changed = true;
+    }
+    if remote_sessions > state.sessions_played {
+        state.sessions_played = remote_sessions;
+        changed = true;
+    }
+    if changed {
+        let _ = save_state_unlocked(instance_id, &state);
+        Some(state)
+    } else {
+        None
+    }
+}

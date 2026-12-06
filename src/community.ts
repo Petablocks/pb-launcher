@@ -119,8 +119,11 @@ export interface DiscordLinkStatus {
   discordId: string | null;
   discordUsername: string | null;
   rank: string;
+  accountStatus?: string | null;
+  roles?: string[];
   inGuild: boolean;
   betaEligible: boolean;
+  patreonEligible?: boolean;
   pendingCode: string | null;
 }
 

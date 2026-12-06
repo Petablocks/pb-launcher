@@ -106,7 +106,7 @@ export default function SplashScreen() {
             LAUNCHER
           </span>
           <span className="rounded-md border border-pb-purple/50 bg-pb-bg/90 px-1.5 py-0.5 text-2xs font-extrabold tracking-widest text-pb-purple shadow-lg">
-            BETA v{APP_VERSION}
+            v{APP_VERSION}
           </span>
         </div>
       </div>

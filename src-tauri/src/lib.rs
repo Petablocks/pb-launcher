@@ -19,7 +19,7 @@ use launch::LaunchRequest;
 use ping::ServerStatus;
 use settings::LauncherSettings;
 use sync::{CustomModFile, InstanceState, LauncherManifest, PackEntry};
-use tauri::{AppHandle, Manager, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 use tauri_plugin_opener::OpenerExt;
 use updater::LauncherUpdateInfo;
 
@@ -373,8 +373,23 @@ fn splash_complete(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-async fn discord_check_link(uuid: String) -> Result<DiscordLinkStatus, String> {
-    community::check_discord_link(&uuid).await
+async fn discord_check_link(app: AppHandle, uuid: String) -> Result<DiscordLinkStatus, String> {
+    let status = community::check_discord_link(&uuid).await?;
+    if !status.stats.is_empty() {
+        let stats_clone = status.stats.clone();
+        let app_clone = app.clone();
+        let _ = tokio::task::spawn_blocking(move || {
+            for (inst_id, remote) in stats_clone {
+                if let Some(updated) =
+                    sync::merge_remote_stats(&inst_id, remote.playtime_seconds, remote.sessions)
+                {
+                    let _ = app_clone.emit("playtime-updated", (&inst_id, &updated));
+                }
+            }
+        })
+        .await;
+    }
+    Ok(status)
 }
 
 #[tauri::command]

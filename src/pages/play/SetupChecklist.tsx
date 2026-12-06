@@ -23,6 +23,7 @@ export default function SetupChecklist() {
     session,
     restoringSession,
     discordStatus,
+    discordError,
     runtimeOf,
     setAccountOpen,
     refreshDiscord,
@@ -57,16 +58,25 @@ export default function SetupChecklist() {
   ];
   if (discordNeeded) {
     const linked = Boolean(discordStatus?.linked);
+    const hasError = Boolean(discordError && !discordStatus);
     steps.push({
-      title: linked ? "Join the Discord server" : "Link Discord",
-      detail: `Needed for closed beta servers (${gatedNames}).`,
+      title: hasError
+        ? "Verify Discord status"
+        : linked
+          ? "Join the Discord server"
+          : "Link Discord",
+      detail: hasError
+        ? "Couldn't reach my.petablocks.com to verify your Discord link."
+        : `Required to play ${gatedNames}.`,
       done: discordReady,
       action: (
         <Button
           size="sm"
           variant="primary"
           onClick={() => {
-            if (linked) {
+            if (hasError) {
+              refreshDiscord();
+            } else if (linked) {
               openExternal(DISCORD_INVITE_URL);
               refreshDiscord();
             } else {
@@ -74,7 +84,7 @@ export default function SetupChecklist() {
             }
           }}
         >
-          {linked ? "Join" : "Link"}
+          {hasError ? "Retry" : linked ? "Join" : "Link"}
         </Button>
       ),
     });

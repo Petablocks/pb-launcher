@@ -77,6 +77,17 @@ fn scrub_users_segment(s: &str, needle: &str, sep: char) -> String {
     result
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct InstanceRemoteStats {
+    #[serde(default)]
+    pub playtime_seconds: u64,
+    #[serde(default)]
+    pub sessions: u32,
+    #[serde(default)]
+    pub last_played_at: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DiscordLinkStatus {
@@ -84,9 +95,47 @@ pub struct DiscordLinkStatus {
     pub discord_id: Option<String>,
     pub discord_username: Option<String>,
     pub rank: String,
+    #[serde(default)]
+    pub account_status: Option<String>,
+    #[serde(default)]
+    pub roles: Vec<String>,
     pub in_guild: bool,
     pub beta_eligible: bool,
+    #[serde(default)]
+    pub patreon_eligible: bool,
     pub pending_code: Option<String>,
+    #[serde(default)]
+    pub stats: std::collections::HashMap<String, InstanceRemoteStats>,
+}
+
+/// Best-effort sync of per-instance playtime & session counts to `pb-auth`.
+pub async fn sync_launcher_stats(
+    uuid: &str,
+    instance_id: &str,
+    playtime_seconds: u64,
+    sessions: u32,
+    last_played_epoch: Option<u64>,
+    mc_access_token: &str,
+) {
+    if mc_access_token.trim().is_empty() {
+        return;
+    }
+    let url = format!("{PB_AUTH_BASE_URL}/api/public/launcher/stats");
+    let last_played_at = last_played_epoch.map(|e| e.to_string());
+    let body = json!({
+        "uuid": uuid,
+        "instanceId": instance_id,
+        "playtimeSeconds": playtime_seconds,
+        "sessions": sessions,
+        "lastPlayedAt": last_played_at,
+    });
+    let _ = http_client()
+        .post(&url)
+        .bearer_auth(mc_access_token)
+        .timeout(std::time::Duration::from_secs(8))
+        .json(&body)
+        .send()
+        .await;
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -547,9 +596,9 @@ pub async fn submit_beta_feedback(
     }
 
     let payload = json!({
-        "username": "PETABLOCKS Beta Feedback",
+        "username": "PETABLOCKS Launcher Feedback",
         "embeds": [{
-            "title": format!("[BETA] {}", trunc(title.trim(), 200)),
+            "title": format!("[LAUNCHER] {}", trunc(title.trim(), 200)),
             "color": color,
             "fields": fields
         }]
