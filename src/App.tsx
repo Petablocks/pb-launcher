@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import AccountMenu from "./components/AccountMenu";
 import { BuyMeACoffeeLogo } from "./components/BrandIcons";
+import MaintenanceBanner from "./components/MaintenanceBanner";
 import TitleBar from "./components/TitleBar";
 import { Alert, Badge, Button, IconButton, cn } from "./components/ui";
 import { openExternal } from "./lib/open";
@@ -66,6 +67,8 @@ function Shell() {
   return (
     <div className="flex h-full flex-col bg-pb-bg">
       <TitleBar />
+
+      <MaintenanceBanner />
 
       {updateInfo?.updateAvailable && (
         <div

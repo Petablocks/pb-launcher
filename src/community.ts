@@ -152,3 +152,25 @@ export const requestDiscordLinkCode = (
   username: string
 ): Promise<LauncherLinkCodeResponse> =>
   invoke<LauncherLinkCodeResponse>("discord_request_link_code", { uuid, username });
+
+export interface MaintenanceWindow {
+  id: number;
+  title: string;
+  description: string;
+  serverIds: string[];
+  serverNames?: string | null;
+  status: "scheduled" | "in_progress" | "completed" | "cancelled" | string;
+  startTime: number;
+  estimatedDurationMin: number;
+}
+
+export interface MaintenanceResponse {
+  hasActive: boolean;
+  hasScheduled: boolean;
+  windows: MaintenanceWindow[];
+}
+
+export const getMaintenanceStatus = (): Promise<MaintenanceResponse> =>
+  inTauri
+    ? invoke<MaintenanceResponse>("maintenance_status")
+    : Promise.resolve({ hasActive: false, hasScheduled: false, windows: [] });

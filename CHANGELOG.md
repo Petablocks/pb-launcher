@@ -3,6 +3,12 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-06
+### Added
+- **Live Maintenance Banner (`pb-admin` Integration)**:
+  - Added `maintenance_status` Tauri command (`src-tauri/src/community.rs`, `src-tauri/src/lib.rs`) polling `https://admin.petablocks.com/api/public/maintenance`.
+  - Added `MaintenanceBanner` (`src/components/MaintenanceBanner.tsx`) rendered across the launcher shell to immediately display active and scheduled maintenance windows managed from `pb-admin` with a link to `https://petablocks.com/status`.
+
 ## [2.0.0] - 2026-12-06
 ### Added
 - **Backend Playtime & Session Sync**:

@@ -10,6 +10,55 @@ use crate::sync::{http_client, instance_dir};
 
 const DISCORD_APP_ID: &str = "1302689041827651624";
 const PB_AUTH_BASE_URL: &str = "https://my.petablocks.com";
+const PB_ADMIN_MAINTENANCE_URL: &str = "https://admin.petablocks.com/api/public/maintenance";
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct MaintenanceWindow {
+    #[serde(default)]
+    pub id: i64,
+    #[serde(default)]
+    pub title: String,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default)]
+    pub server_ids: Vec<String>,
+    #[serde(default)]
+    pub server_names: Option<String>,
+    #[serde(default)]
+    pub status: String,
+    #[serde(default)]
+    pub start_time: i64,
+    #[serde(default)]
+    pub estimated_duration_min: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct MaintenanceResponse {
+    #[serde(default)]
+    pub has_active: bool,
+    #[serde(default)]
+    pub has_scheduled: bool,
+    #[serde(default)]
+    pub windows: Vec<MaintenanceWindow>,
+}
+
+pub async fn fetch_maintenance_status() -> Result<MaintenanceResponse, String> {
+    let res = http_client()
+        .get(PB_ADMIN_MAINTENANCE_URL)
+        .header("Accept", "application/json")
+        .timeout(std::time::Duration::from_secs(6))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    if !res.status().is_success() {
+        return Err(format!("Maintenance API returned HTTP {}", res.status()));
+    }
+    res.json::<MaintenanceResponse>()
+        .await
+        .map_err(|e| e.to_string())
+}
 
 /// Discord rejects embed field values over 1024 chars; stay under it.
 fn trunc(s: &str, max: usize) -> String {
