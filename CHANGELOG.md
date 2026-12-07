@@ -3,6 +3,12 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.1] - 2026-12-07
+### Changed
+- **Startup Splash Screen Redesign (`SplashScreen.tsx`, `tauri.conf.json`)**:
+  - Redesigned the startup splash into a crisp `480×300` rounded dark studio card with subtle Season 2 background artwork, dark vignette, quiet corner version label, minimalist status line, and a smooth edge-to-edge thin progress bar.
+  - Added smooth fade-in/fade-out transitions and a dedicated shimmer state when installing automatic updates.
+
 ## [2.1.0] - 2026-12-06
 ### Added
 - **Live Maintenance Banner (`pb-admin` Integration)**:
