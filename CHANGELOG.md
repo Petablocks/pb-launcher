@@ -3,6 +3,11 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0] - 2026-12-07
+### Added
+- **Vanilla & Paper Server Launch Support (`src-tauri/src/launch.rs`)**:
+  - Instances without `neoforgeVersion` (such as Vanilla or Paper servers like Hunger Games) now skip NeoForge installation, launch directly with the Vanilla client JAR and Minecraft version profile ID, and support `--quickPlayMultiplayer` auto-connect out of the box.
+
 ## [2.1.1] - 2026-12-07
 ### Changed
 - **Startup Splash Screen Redesign (`SplashScreen.tsx`, `tauri.conf.json`)**:

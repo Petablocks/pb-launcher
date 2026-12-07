@@ -685,16 +685,21 @@ pub async fn launch_game(app: AppHandle, mut req: LaunchRequest) -> Result<(), S
     )
     .await?;
 
-    // 7. Ensure NeoForge
-    let nf_json = setup_neoforge(
-        &app,
-        &req.instance_id,
-        client,
-        &java_exe,
-        &req.neoforge_version,
-        &root,
-    )
-    .await?;
+    // 7. Ensure NeoForge (skipped for Vanilla / Paper instances where neoforge_version is empty)
+    let is_vanilla = req.neoforge_version.trim().is_empty();
+    let nf_json = if is_vanilla {
+        serde_json::Value::Null
+    } else {
+        setup_neoforge(
+            &app,
+            &req.instance_id,
+            client,
+            &java_exe,
+            &req.neoforge_version,
+            &root,
+        )
+        .await?
+    };
 
     // 8. Construct Classpath & Arguments
     let libs_dir = root.join("libraries");
@@ -725,7 +730,11 @@ pub async fn launch_game(app: AppHandle, mut req: LaunchRequest) -> Result<(), S
         .as_str()
         .unwrap_or(&req.minecraft_version)
         .to_string();
-    let profile_id = format!("neoforge-{}", req.neoforge_version);
+    let profile_id = if is_vanilla {
+        req.minecraft_version.clone()
+    } else {
+        format!("neoforge-{}", req.neoforge_version)
+    };
 
     let mut vars: HashMap<&str, String> = HashMap::new();
     vars.insert("auth_player_name", verified_profile.name.clone());
@@ -782,7 +791,11 @@ pub async fn launch_game(app: AppHandle, mut req: LaunchRequest) -> Result<(), S
     emit_launch_status(
         &app,
         Some(&req.instance_id),
-        "Starting Minecraft (NeoForge)...",
+        if is_vanilla {
+            "Starting Minecraft..."
+        } else {
+            "Starting Minecraft (NeoForge)..."
+        },
     );
 
     let mut mc_cmd = TokioCommand::new(&java_exe);
