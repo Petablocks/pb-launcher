@@ -15,6 +15,7 @@ import AccountMenu from "./components/AccountMenu";
 import { BuyMeACoffeeLogo } from "./components/BrandIcons";
 import MaintenanceBanner from "./components/MaintenanceBanner";
 import TitleBar from "./components/TitleBar";
+import WhatsNewModal, { shouldShowWhatsNew } from "./components/WhatsNewModal";
 import { Alert, Badge, Button, IconButton, cn } from "./components/ui";
 import { openExternal } from "./lib/open";
 import Feedback from "./pages/Feedback";
@@ -51,6 +52,7 @@ const PAGES: Record<Tab, ComponentType> = {
 
 function Shell() {
   const [tab, setTab] = useState<Tab>("play");
+  const [whatsNewOpen, setWhatsNewOpen] = useState(() => shouldShowWhatsNew());
   const {
     updateInfo,
     checkingUpdate,
@@ -122,10 +124,15 @@ function Shell() {
           </button>
 
           <div className="flex items-center justify-between px-3 pb-1 text-xs text-pb-muted">
-            <span className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setWhatsNewOpen(true)}
+              title="View launcher release notes"
+              className="flex items-center gap-1.5 transition hover:text-pb-cyan"
+            >
               v{APP_VERSION}
               {settings?.updateChannel === "staging" && <Badge tone="amber">Staging</Badge>}
-            </span>
+            </button>
             <IconButton label="Check for launcher updates" disabled={checkingUpdate} onClick={checkForUpdate}>
               <RefreshCw size={12} className={checkingUpdate ? "animate-spin text-pb-cyan" : ""} />
             </IconButton>
@@ -160,6 +167,8 @@ function Shell() {
           </footer>
         </div>
       </div>
+
+      <WhatsNewModal open={whatsNewOpen} onClose={() => setWhatsNewOpen(false)} />
     </div>
   );
 }

@@ -3,6 +3,11 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.0] - 2026-12-07
+### Added
+- **In-App "What's New" Modal (`WhatsNewModal.tsx`, `App.tsx`)**:
+  - Automatically displays release highlights once after the launcher auto-updates to a new version (tracked via `pb_last_seen_version` in `localStorage`), and can be reopened anytime by clicking the version badge in the sidebar.
+
 ## [2.2.0] - 2026-12-07
 ### Added
 - **Vanilla & Paper Server Launch Support (`src-tauri/src/launch.rs`)**:
