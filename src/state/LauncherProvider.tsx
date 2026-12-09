@@ -659,6 +659,32 @@ export function LauncherProvider({ children }: { children: ReactNode }) {
     return { totalPlaytimeSeconds: seconds, totalSessions: sessions };
   }, [runtime]);
 
+  const lastSyncedPlaytimeRef = useRef<string>("");
+  useEffect(() => {
+    if (!session || session.offline || !session.access_token || !session.profile?.uuid || !session.profile?.name || totalPlaytimeSeconds <= 0) {
+      return;
+    }
+    const syncKey = `${session.profile.uuid}:${totalPlaytimeSeconds}`;
+    if (lastSyncedPlaytimeRef.current === syncKey) return;
+    lastSyncedPlaytimeRef.current = syncKey;
+
+    fetch("https://stats.petablocks.com/api/telemetry/launcher-sync", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify({
+        uuid: session.profile.uuid,
+        username: session.profile.name,
+        playtime_seconds: totalPlaytimeSeconds,
+        source: "pb-launcher",
+      }),
+    }).catch(() => {
+      // Non-blocking best-effort sync
+    });
+  }, [session?.offline, session?.access_token, session?.profile?.uuid, session?.profile?.name, totalPlaytimeSeconds]);
+
   const value: LauncherContextValue = {
     instances,
     ticker: config.ticker,
