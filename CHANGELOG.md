@@ -3,6 +3,11 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.1] - 2026-12-09
+### Changed
+- **Simplified News Page (`News.tsx`)**:
+  - Removed the global `InstanceSelector` from the News page header and moved modpack switching into a clean, local-only picker inside the **Modpack Notes** tab so browsing patch notes never alters your active Play server.
+
 ## [2.5.0] - 2026-12-09
 ### Added
 - **Online Players Popover & 1-Click Copy IP (`ServerBadge.tsx`)**:

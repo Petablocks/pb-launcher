@@ -13,7 +13,6 @@ import {
 import launcherChangelogRaw from "../../CHANGELOG.md?raw";
 import { inTauri } from "../auth";
 import { BuyMeACoffeeLogo, DiscordLogo, GitHubLogo } from "../components/BrandIcons";
-import InstanceSelector from "../components/InstanceSelector";
 import {
   Alert,
   Badge,
@@ -24,6 +23,7 @@ import {
   PageHeader,
   SegmentedControl,
   Tone,
+  cn,
 } from "../components/ui";
 import { ParsedRelease, ReleaseCard, parseChangelog } from "../lib/changelog";
 import { openExternal } from "../lib/open";
@@ -48,8 +48,13 @@ type Feed = "announcements" | "launcher" | "modpack";
 const launcherReleases = parseChangelog(launcherChangelogRaw);
 
 export default function News() {
-  const instance = useManagedInstance();
-  const { announcements } = useLauncher();
+  const managedInstance = useManagedInstance();
+  const { instances, announcements } = useLauncher();
+  const modpackInstances = instances.filter((i) => i.status === "playable" && Boolean(i.changelogUrl));
+  const [selectedPackId, setSelectedPackId] = useState<string>(managedInstance.id);
+  const packInstance =
+    modpackInstances.find((i) => i.id === selectedPackId) ?? modpackInstances[0] ?? managedInstance;
+
   const [feed, setFeed] = useState<Feed>("announcements");
   const [modpackReleases, setModpackReleases] = useState<ParsedRelease[]>([]);
   const [loadingModpack, setLoadingModpack] = useState(false);
@@ -60,7 +65,9 @@ export default function News() {
     setLoadingModpack(true);
     setModpackError(null);
     try {
-      setModpackReleases(parseChangelog(await getChangelog(instance.id, instance.changelogUrl ?? "")));
+      setModpackReleases(
+        parseChangelog(await getChangelog(packInstance.id, packInstance.changelogUrl ?? "")),
+      );
     } catch (err) {
       setModpackReleases([]);
       setModpackError(String(err));
@@ -71,32 +78,15 @@ export default function News() {
 
   useEffect(() => {
     loadModpackChangelog();
-    // Reload only when the managed instance changes.
+    // Reload only when the local modpack picker changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [instance.id, instance.changelogUrl]);
-
-  const shortName = instance.name.replace("PETABLOCKS ", "");
+  }, [packInstance.id, packInstance.changelogUrl]);
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <PageHeader
         title="News"
         description="Network announcements, launcher updates and modpack patch notes."
-        actions={
-          <>
-            <InstanceSelector />
-            {feed === "modpack" && (
-              <Button
-                variant="ghost"
-                icon={<RefreshCw size={13} className={loadingModpack ? "animate-spin" : ""} />}
-                disabled={loadingModpack}
-                onClick={loadModpackChangelog}
-              >
-                Refresh
-              </Button>
-            )}
-          </>
-        }
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -143,10 +133,7 @@ export default function News() {
             value: "modpack",
             label: (
               <>
-                <Package size={14} /> {shortName} modpack
-                {modpackReleases[0] && (
-                  <span className="font-mono opacity-70">v{modpackReleases[0].version}</span>
-                )}
+                <Package size={14} /> Modpack Notes
               </>
             ),
           },
@@ -214,8 +201,44 @@ export default function News() {
 
       {feed === "modpack" && (
         <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {modpackInstances.length > 1 ? (
+              <div className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-pb-card p-1">
+                {modpackInstances.map((inst) => {
+                  const active = inst.id === packInstance.id;
+                  return (
+                    <button
+                      key={inst.id}
+                      type="button"
+                      onClick={() => setSelectedPackId(inst.id)}
+                      className={cn(
+                        "rounded-lg px-3 py-1.5 text-xs font-bold transition",
+                        active
+                          ? "bg-pb-cyan/15 text-pb-cyan"
+                          : "text-pb-muted hover:bg-white/5 hover:text-white",
+                      )}
+                    >
+                      {inst.name.replace("PETABLOCKS ", "")}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <span className="text-xs font-bold text-white">{packInstance.name}</span>
+            )}
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={<RefreshCw size={13} className={loadingModpack ? "animate-spin" : ""} />}
+              disabled={loadingModpack}
+              onClick={loadModpackChangelog}
+            >
+              Refresh
+            </Button>
+          </div>
+
           {loadingModpack ? (
-            <LoadingState>Fetching {instance.name} release notes…</LoadingState>
+            <LoadingState>Fetching {packInstance.name} release notes…</LoadingState>
           ) : modpackError ? (
             <Alert
               tone="error"
@@ -229,7 +252,7 @@ export default function News() {
             </Alert>
           ) : modpackReleases.length === 0 ? (
             <EmptyState title="No release notes yet">
-              Patch notes for {instance.name} will appear here once they are published.
+              Patch notes for {packInstance.name} will appear here once they are published.
             </EmptyState>
           ) : (
             modpackReleases.map((rel, idx) => (
