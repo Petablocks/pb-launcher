@@ -14,6 +14,13 @@ interface ReleaseNote {
 
 const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "2.4.0",
+    date: "December 2026",
+    highlights: [
+      "The Play card server switcher (Main vs Flat World) now remembers your last-selected server and displays live online status & player counts right inside each pill.",
+    ],
+  },
+  {
     version: "2.3.0",
     date: "December 2026",
     highlights: [

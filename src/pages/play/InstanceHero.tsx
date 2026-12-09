@@ -21,10 +21,31 @@ export default function InstanceHero({
 }) {
   const { runtimeOf, serverStatus, refreshInstance, sync } = useLauncher();
   const [checkingUpdate, setCheckingUpdate] = useState(false);
-  const [selectedServerId, setSelectedServerId] = useState<string>("main");
+  const [selectedServerId, setSelectedServerId] = useState<string>(() => {
+    try {
+      return localStorage.getItem(`pb_selected_server_${inst.id}`) || "main";
+    } catch {
+      return "main";
+    }
+  });
   useEffect(() => {
-    setSelectedServerId("main");
-  }, [inst.id]);
+    try {
+      const saved = localStorage.getItem(`pb_selected_server_${inst.id}`) || "main";
+      const valid = saved === "main" || Boolean(inst.alternateServers?.some((s) => s.id === saved));
+      setSelectedServerId(valid ? saved : "main");
+    } catch {
+      setSelectedServerId("main");
+    }
+  }, [inst.id, inst.alternateServers]);
+
+  const selectServer = (id: string) => {
+    setSelectedServerId(id);
+    try {
+      localStorage.setItem(`pb_selected_server_${inst.id}`, id);
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const activeAltServer = inst.alternateServers?.find((s) => s.id === selectedServerId);
   const effectiveInst: Instance = activeAltServer
@@ -81,33 +102,62 @@ export default function InstanceHero({
                 type="button"
                 role="radio"
                 aria-checked={selectedServerId === "main"}
-                onClick={() => setSelectedServerId("main")}
+                onClick={() => selectServer("main")}
                 className={cn(
-                  "cursor-pointer rounded-md px-2 py-1 transition",
+                  "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 transition",
                   selectedServerId === "main"
                     ? "bg-pb-cyan text-pb-bg"
                     : "text-pb-muted hover:text-white",
                 )}
               >
-                Main
-              </button>
-              {inst.alternateServers.map((srv) => (
-                <button
-                  key={srv.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={selectedServerId === srv.id}
-                  onClick={() => setSelectedServerId(srv.id)}
+                <span
                   className={cn(
-                    "cursor-pointer rounded-md px-2 py-1 transition",
-                    selectedServerId === srv.id
-                      ? "bg-pb-cyan text-pb-bg"
-                      : "text-pb-muted hover:text-white",
+                    "h-1.5 w-1.5 rounded-full",
+                    (serverStatus[inst.serverAddress] ?? serverStatus[inst.id])?.online
+                      ? selectedServerId === "main"
+                        ? "bg-pb-bg"
+                        : "bg-pb-mint"
+                      : "bg-white/30",
                   )}
-                >
-                  {srv.label}
-                </button>
-              ))}
+                />
+                <span>Main</span>
+                {(serverStatus[inst.serverAddress] ?? serverStatus[inst.id])?.online && (
+                  <span className="font-mono opacity-80">
+                    {(serverStatus[inst.serverAddress] ?? serverStatus[inst.id]).onlinePlayers}
+                  </span>
+                )}
+              </button>
+              {inst.alternateServers.map((srv) => {
+                const st = serverStatus[srv.serverAddress];
+                return (
+                  <button
+                    key={srv.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selectedServerId === srv.id}
+                    onClick={() => selectServer(srv.id)}
+                    className={cn(
+                      "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 transition",
+                      selectedServerId === srv.id
+                        ? "bg-pb-cyan text-pb-bg"
+                        : "text-pb-muted hover:text-white",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "h-1.5 w-1.5 rounded-full",
+                        st?.online
+                          ? selectedServerId === srv.id
+                            ? "bg-pb-bg"
+                            : "bg-pb-mint"
+                          : "bg-white/30",
+                      )}
+                    />
+                    <span>{srv.label}</span>
+                    {st?.online && <span className="font-mono opacity-80">{st.onlinePlayers}</span>}
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>

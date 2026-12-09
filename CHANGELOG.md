@@ -3,6 +3,12 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.0] - 2026-12-09
+### Changed
+- **Enhanced Play Card Server Switcher (`InstanceHero.tsx`)**:
+  - Persists each player's last-selected server (`Main` vs `Flat World`) per instance in `localStorage`.
+  - Displays live online status dots and current player counts directly inside each server toggle pill.
+
 ## [2.3.0] - 2026-12-07
 ### Added
 - **In-App "What's New" Modal (`WhatsNewModal.tsx`, `App.tsx`)**:
