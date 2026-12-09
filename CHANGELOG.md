@@ -3,6 +3,11 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.0] - 2026-12-09
+### Added
+- **pb-stats Playtime Sync (`LauncherProvider.tsx`)**:
+  - Syncs local `totalPlaytimeSeconds` to `https://stats.petablocks.com/api/telemetry/launcher-sync` using the user's `pb-auth` Bearer token so existing launcher playtime is backfilled in `pb-stats` without double-counting.
+
 ## [2.5.1] - 2026-12-09
 ### Changed
 - **Simplified News Page (`News.tsx`)**:
