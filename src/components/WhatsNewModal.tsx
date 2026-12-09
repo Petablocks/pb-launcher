@@ -14,6 +14,15 @@ interface ReleaseNote {
 
 const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "2.5.0",
+    date: "December 2026",
+    highlights: [
+      "Click the live Online server badge on the Play card to view who's online (with player heads) and copy the server IP in one click.",
+      "Click any screenshot to open a full-screen in-app lightbox with keyboard arrow navigation and quick actions.",
+      "Added a glowing cyan active-tab accent bar and live update/unread dots to the sidebar, plus sleek dark scrollbars and instance tile hover depth.",
+    ],
+  },
+  {
     version: "2.4.0",
     date: "December 2026",
     highlights: [

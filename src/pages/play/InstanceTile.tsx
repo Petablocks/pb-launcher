@@ -55,10 +55,10 @@ export default function InstanceTile({ inst }: { inst: Instance }) {
       aria-pressed={selected}
       onClick={() => selectInstance(inst.id)}
       className={cn(
-        "group relative flex h-24 min-w-0 flex-1 flex-col justify-end overflow-hidden rounded-xl border text-left transition",
+        "group relative flex h-24 min-w-0 flex-1 flex-col justify-end overflow-hidden rounded-xl border text-left transition-all duration-200",
         selected
-          ? "border-pb-cyan ring-2 ring-pb-cyan/30"
-          : "border-white/10 opacity-80 hover:border-white/30 hover:opacity-100",
+          ? "border-pb-cyan ring-2 ring-pb-cyan/30 shadow-lg shadow-pb-cyan/10"
+          : "border-white/10 opacity-80 hover:-translate-y-0.5 hover:border-white/30 hover:opacity-100 hover:shadow-lg hover:shadow-black/40",
       )}
     >
       <span

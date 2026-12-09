@@ -25,7 +25,7 @@ import Packs from "./pages/Packs";
 import Play from "./pages/Play";
 import Screenshots from "./pages/Screenshots";
 import Settings from "./pages/Settings";
-import { LauncherProvider, useLauncher } from "./state/LauncherProvider";
+import { LauncherProvider, getVersionInfo, useLauncher } from "./state/LauncherProvider";
 import { APP_VERSION } from "./version";
 
 type Tab = "play" | "mods" | "packs" | "screenshots" | "news" | "feedback" | "settings";
@@ -54,6 +54,9 @@ function Shell() {
   const [tab, setTab] = useState<Tab>("play");
   const [whatsNewOpen, setWhatsNewOpen] = useState(() => shouldShowWhatsNew());
   const {
+    instances,
+    runtimeOf,
+    announcements,
     updateInfo,
     checkingUpdate,
     installingUpdate,
@@ -65,6 +68,31 @@ function Shell() {
     ticker,
   } = useLauncher();
   const Page = PAGES[tab];
+
+  const hasModpackUpdate = instances.some(
+    (inst) => inst.status === "playable" && getVersionInfo(runtimeOf(inst.id)).hasUpdate,
+  );
+  const latestNewsId = announcements[0]?.id ?? null;
+  const [seenNewsId, setSeenNewsId] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem("pb_last_seen_news");
+    } catch {
+      return null;
+    }
+  });
+  const hasUnreadNews = Boolean(latestNewsId && seenNewsId !== latestNewsId);
+
+  const selectTab = (next: Tab) => {
+    setTab(next);
+    if (next === "news" && latestNewsId) {
+      setSeenNewsId(latestNewsId);
+      try {
+        localStorage.setItem("pb_last_seen_news", latestNewsId);
+      } catch {
+        // ignore storage errors
+      }
+    }
+  };
 
   return (
     <div className="flex h-full flex-col bg-pb-bg">
@@ -92,21 +120,37 @@ function Shell() {
       <div className="flex min-h-0 flex-1">
         <nav aria-label="Main" className="flex w-56 shrink-0 flex-col border-r border-white/10 bg-pb-card p-3">
           <div className="flex-1 space-y-1">
-            {NAV.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                aria-current={tab === id ? "page" : undefined}
-                onClick={() => setTab(id)}
-                className={cn(
-                  "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition",
-                  tab === id ? "bg-pb-cyan/15 text-pb-cyan" : "text-pb-muted hover:bg-white/5 hover:text-white",
-                )}
-              >
-                <Icon size={18} className="shrink-0" />
-                <span className="truncate">{label}</span>
-              </button>
-            ))}
+            {NAV.map(({ id, label, icon: Icon }) => {
+              const active = tab === id;
+              const dot =
+                id === "play" && hasModpackUpdate
+                  ? "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.85)]"
+                  : id === "news" && hasUnreadNews
+                    ? "bg-pb-cyan shadow-[0_0_8px_rgba(15,205,248,0.85)]"
+                    : null;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => selectTab(id)}
+                  className={cn(
+                    "relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition",
+                    active ? "bg-pb-cyan/15 text-pb-cyan" : "text-pb-muted hover:bg-white/5 hover:text-white",
+                  )}
+                >
+                  {active && (
+                    <span
+                      aria-hidden
+                      className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-pb-cyan shadow-[0_0_10px_rgba(15,205,248,0.8)]"
+                    />
+                  )}
+                  <Icon size={18} className="shrink-0" />
+                  <span className="flex-1 truncate text-left">{label}</span>
+                  {dot && <span className={cn("h-2 w-2 shrink-0 rounded-full", dot)} />}
+                </button>
+              );
+            })}
           </div>
 
           <div className="mb-3">

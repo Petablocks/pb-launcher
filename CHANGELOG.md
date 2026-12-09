@@ -3,6 +3,19 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.0] - 2026-12-09
+### Added
+- **Online Players Popover & 1-Click Copy IP (`ServerBadge.tsx`)**:
+  - Clicking the live server status badge on the Play card opens a sleek popover displaying online players (with Minecraft head avatars) and a 1-click **Copy IP** button.
+- **In-App Screenshot Lightbox (`Screenshots.tsx`)**:
+  - Clicking a screenshot preview opens a full-screen in-app lightbox with `←` / `→` / `Esc` keyboard navigation, filename/date/size metadata, and **Open in Windows** / **Open folder** actions.
+- **Sidebar Status Indicators (`App.tsx`)**:
+  - Added a 3px glowing cyan active-tab accent bar, an amber update dot on **Play** when a modpack update is ready, and a cyan unread dot on **News** when a new announcement is published.
+
+### Changed
+- **Brand Scrollbars & Micro-Polish (`index.css`, `InstanceTile.tsx`)**:
+  - Upgraded scrollbars to sleek 6px translucent dark scrollbars with a cyan hover accent, and added subtle hover elevation & glow on instance switcher tiles.
+
 ## [2.4.0] - 2026-12-09
 ### Changed
 - **Enhanced Play Card Server Switcher (`InstanceHero.tsx`)**:
