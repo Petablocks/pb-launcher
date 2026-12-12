@@ -114,6 +114,21 @@ export const installLauncherUpdate = (downloadUrl: string, version: string): Pro
 export const finishSplash = (): Promise<void> =>
   inTauri ? invoke<void>("splash_complete") : Promise.resolve();
 
+export type LiveWindowState = "locked" | "starting_soon" | "live" | "post_show" | string;
+
+export interface LiveEventStatus {
+  instanceId: string;
+  windowState: LiveWindowState;
+  publicOpen: boolean;
+  eventId?: string | null;
+  title?: string | null;
+  description?: string | null;
+  location?: string | null;
+  startsAt?: number | null;
+  endsAt?: number | null;
+  closesAt?: number | null;
+}
+
 export interface DiscordLinkStatus {
   linked: boolean;
   discordId: string | null;
@@ -124,6 +139,8 @@ export interface DiscordLinkStatus {
   inGuild: boolean;
   betaEligible: boolean;
   patreonEligible?: boolean;
+  eventStaffEligible?: boolean;
+  liveEvent?: LiveEventStatus | null;
   pendingCode: string | null;
 }
 
@@ -174,3 +191,12 @@ export const getMaintenanceStatus = (): Promise<MaintenanceResponse> =>
   inTauri
     ? invoke<MaintenanceResponse>("maintenance_status")
     : Promise.resolve({ hasActive: false, hasScheduled: false, windows: [] });
+
+export const getLiveEventsStatus = (): Promise<LiveEventStatus> =>
+  inTauri
+    ? invoke<LiveEventStatus>("live_events_status")
+    : Promise.resolve({
+        instanceId: "petabyte-live",
+        windowState: "locked",
+        publicOpen: false,
+      });

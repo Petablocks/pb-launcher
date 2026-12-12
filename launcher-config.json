@@ -39,6 +39,23 @@
       "accessPolicy": "public"
     },
     {
+      "id": "petabyte-live",
+      "name": "PETABYTE.live",
+      "serverAddress": "mc.petabyte.live",
+      "minecraftVersion": "1.20.1",
+      "forgeVersion": "47.4.20",
+      "loader": "Forge",
+      "loaderIcon": "/cards/forge-icon.png",
+      "manifestUrl": "https://github.com/Petablocks/pb-modpacks/releases/latest/download/launcher-manifest-petabytelive.json",
+      "changelogUrl": "https://github.com/Petablocks/pb-modpacks/releases/download/live-v1.0.0/CHANGELOG.md",
+      "status": "playable",
+      "logoImage": "/cards/logo-petabytelive.png",
+      "bgImage": "/cards/bg-petabytelive.jpg",
+      "description": "In-game live DJ shows & stage lighting experience by PETABYTE. Public doors open 30 minutes before showtime until 15 minutes after the finale.",
+      "badge": "Live Experience",
+      "accessPolicy": "event_window"
+    },
+    {
       "id": "petablocks-hungergames",
       "name": "PETABLOCKS Hunger Games",
       "serverAddress": "hg.petablocks.com",
@@ -72,6 +89,19 @@
   ],
   "ticker": "PETABLOCKS Season 2 is live on s2.petablocks.com!",
   "announcements": [
+    {
+      "id": "petabyte-live-experience",
+      "tag": "Live Experience",
+      "tone": "cyan",
+      "date": "December 2026",
+      "title": "Introducing PETABYTE.live — In-Game Live DJ Shows",
+      "summary": "Experience live in-game DJ sets by PETABYTE on mc.petabyte.live powered by real-time DMX/Art-Net stage lighting, lasers, and Simple Voice Chat.",
+      "bullets": [
+        "Public doors unlock automatically 30 minutes before every scheduled show in the PETABLOCKS Discord and stay open for a 15-minute afterparty.",
+        "Follow the live countdown timer right on the PETABYTE.live Play card whenever a show is scheduled.",
+        "Event Staff and Founders have 24/7 backstage access to prepare stages, lighting cues, and soundchecks."
+      ]
+    },
     {
       "id": "s2-launch",
       "tag": "Public release",

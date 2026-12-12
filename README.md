@@ -1,6 +1,6 @@
 # PETABLOCKS Launcher
 
-**Version**: `v2.6.0` - Official Minecraft launcher for the [PETABLOCKS](https://petablocks.com) network.
+**Version**: `v2.7.0` - Official Minecraft launcher for the [PETABLOCKS](https://petablocks.com) network.
 
 Built with Tauri v2 (Rust) + React 19 + TypeScript + Tailwind CSS v4, using the official `petablocks-brand` design tokens.
 
@@ -12,6 +12,7 @@ All phases complete: frameless transparent startup splash screen with automatic 
 | --- | --- | --- | --- |
 | **PETABLOCKS Season 2** | `s2.petablocks.com` | `1.21.1` / NeoForge `21.1.259` | `launcher-manifest.json` via `Petablocks/pb-modpacks` |
 | **PETABLOCKS Create 2** | `create2.petablocks.com` | `1.21.1` / NeoForge `21.1.233` | `launcher-manifest-create2.json` via `Petablocks/pb-modpacks` |
+| **PETABYTE.live** | `mc.petabyte.live` | `1.20.1` / Forge `47.4.20` | `launcher-manifest-petabytelive.json` via `Petablocks/pb-modpacks` |
 
 ## Architecture
 | Area | Location | Notes |
@@ -27,7 +28,7 @@ All phases complete: frameless transparent startup splash screen with automatic 
 ## Launcher config
 `launcher-config.json` (repo root) defines the instances shown on the Play tab, the footer headline and the News announcements. The launcher fetches it from the `master` branch at startup, validates it, caches it, and falls back to the copy compiled into the build when it cannot be reached. Editing the file on `master` therefore changes every installed launcher without a release.
 
-Validation is strict: server addresses must be `*.petablocks.com`, manifest and changelog URLs must be on the download allowlist, artwork must be a bundled `/cards/...` file or hosted on `*.petablocks.com` / this GitHub organisation, and version strings must be plain tokens. Invalid instances are dropped and logged to `launcher.log`. Instances without `"accessPolicy": "public"` require a linked Discord account.
+Validation is strict: server addresses must be `*.petablocks.com` or `*.petabyte.live`, manifest and changelog URLs must be on the download allowlist, artwork must be a bundled `/cards/...` file or hosted on `*.petablocks.com` / `*.petabyte.live` / this GitHub organisation, and version strings must be plain tokens. Invalid instances are dropped and logged to `launcher.log`. Instances without `"accessPolicy": "public"` require a linked Discord account (or an active public show window / backstage role for `"accessPolicy": "event_window"`).
 
 ## Development
 Requires Node 20+, Rust (stable, MSVC) and the Visual Studio C++ Build Tools.

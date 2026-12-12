@@ -14,6 +14,21 @@ interface ReleaseNote {
 
 const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "2.7.0",
+    date: "December 2026",
+    highlights: [
+      "Added PETABYTE.live (mc.petabyte.live) on Minecraft 1.20.1 / Forge 47.4.20 for live in-game DJ shows, Theatrical DMX stage lighting, and Simple Voice Chat.",
+      "Live Event Countdown & Automatic Show Doors: PETABYTE.live displays a live countdown to upcoming Discord Scheduled Events, unlocks for everyone 30 minutes before showtime through 15 minutes post-show, and grants 24/7 backstage access to Event Staff & Founders.",
+    ],
+  },
+  {
+    version: "2.6.0",
+    date: "December 2026",
+    highlights: [
+      "Automatically syncs your local launcher playtime to stats.petablocks.com.",
+    ],
+  },
+  {
     version: "2.5.0",
     date: "December 2026",
     highlights: [

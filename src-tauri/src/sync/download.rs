@@ -61,6 +61,7 @@ pub fn is_allowed_download_url(url: &str) -> bool {
         | "libraries.minecraft.net"
         | "resources.download.minecraft.net"
         | "maven.neoforged.net"
+        | "maven.minecraftforge.net"
         | "api.adoptium.net"
         | "objects.githubusercontent.com"
         | "release-assets.githubusercontent.com" => true,

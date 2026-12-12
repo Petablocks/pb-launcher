@@ -15,10 +15,12 @@ import {
   CrashReportInfo,
   DiscordLinkStatus,
   LauncherUpdateInfo,
+  LiveEventStatus,
   ServerStatus,
   checkDiscordLink,
   checkLauncherUpdate,
   getLatestCrashReport,
+  getLiveEventsStatus,
   installLauncherUpdate,
   pingServer,
   submitCrashWebhook,
@@ -121,6 +123,7 @@ export function getVersionInfo(rt: InstanceRuntime): VersionInfo {
 
 const UPDATE_CHECK_INTERVAL_MS = 30 * 60 * 1000;
 const SERVER_PING_INTERVAL_MS = 30 * 1000;
+const LIVE_EVENT_POLL_INTERVAL_MS = 30 * 1000;
 const DISCORD_POLL_INTERVAL_MS = 8 * 1000;
 const SELECTED_INSTANCE_KEY = "pb_active_instance";
 
@@ -145,6 +148,8 @@ interface LauncherContextValue {
   discordStatus: DiscordLinkStatus | null;
   discordError: string | null;
   refreshDiscord: () => Promise<DiscordLinkStatus | null>;
+  liveEventStatus: LiveEventStatus | null;
+  refreshLiveEvent: () => Promise<LiveEventStatus | null>;
 
   runtimeOf: (instanceId: string) => InstanceRuntime;
   /** The instance currently syncing, launching or running, if any. */
@@ -307,6 +312,28 @@ export function LauncherProvider({ children }: { children: ReactNode }) {
   const discordErrorRef = useRef(discordError);
   discordErrorRef.current = discordError;
 
+  const [liveEventStatus, setLiveEventStatus] = useState<LiveEventStatus | null>(null);
+  const liveEventRef = useRef(liveEventStatus);
+  liveEventRef.current = liveEventStatus;
+
+  const refreshLiveEvent = useCallback(async (): Promise<LiveEventStatus | null> => {
+    if (!inTauri) return null;
+    try {
+      const ev = await getLiveEventsStatus();
+      setLiveEventStatus(ev);
+      return ev;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!inTauri) return;
+    refreshLiveEvent();
+    const timer = setInterval(refreshLiveEvent, LIVE_EVENT_POLL_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [refreshLiveEvent]);
+
   const refreshDiscord = useCallback(async (): Promise<DiscordLinkStatus | null> => {
     const current = sessionRef.current;
     if (!current || !inTauri) return null;
@@ -315,6 +342,9 @@ export function LauncherProvider({ children }: { children: ReactNode }) {
       // Ignore a response for an account that was signed out while the request was in flight.
       if (sessionRef.current?.profile.uuid !== current.profile.uuid) return null;
       setDiscordStatus(status);
+      if (status.liveEvent) {
+        setLiveEventStatus(status.liveEvent);
+      }
       setDiscordError(null);
       return status;
     } catch (e) {
@@ -500,7 +530,13 @@ export function LauncherProvider({ children }: { children: ReactNode }) {
     async (inst: Instance) => {
       if (inst.status !== "playable" || isAnyActive()) return;
       const current = sessionRef.current;
-      const blocker = getPlayBlocker(inst, current, discordRef.current, discordErrorRef.current);
+      const blocker = getPlayBlocker(
+        inst,
+        current,
+        discordRef.current,
+        discordErrorRef.current,
+        liveEventRef.current,
+      );
       if (blocker || !current) {
         patch(inst.id, { error: blocker?.message ?? "Sign in to play." });
         return;
@@ -527,6 +563,7 @@ export function LauncherProvider({ children }: { children: ReactNode }) {
           instanceId: inst.id,
           minecraftVersion: inst.minecraftVersion,
           neoforgeVersion: inst.neoforgeVersion ?? "",
+          forgeVersion: inst.forgeVersion ?? "",
           serverAddress: inst.serverAddress,
           session: current,
           instanceName: inst.name,
@@ -703,6 +740,8 @@ export function LauncherProvider({ children }: { children: ReactNode }) {
     discordStatus,
     discordError,
     refreshDiscord,
+    liveEventStatus,
+    refreshLiveEvent,
     runtimeOf,
     activeInstanceId,
     serverStatus,

@@ -7,6 +7,7 @@ import { formatPlaytime, pluralize } from "../../lib/format";
 import { getVersionInfo, useLauncher } from "../../state/LauncherProvider";
 import ServerBadge from "./ServerBadge";
 import StatusArea from "./StatusArea";
+import EventCountdownBanner from "./EventCountdownBanner";
 import { usePlayAction } from "./usePlayAction";
 
 /** The selected instance: artwork, the one primary action, and its live status. */
@@ -56,8 +57,11 @@ export default function InstanceHero({
   const action = usePlayAction(effectiveInst);
   const { hasUpdate, latestVersion, installedVersion } = getVersionInfo(rt);
   const playable = inst.status === "playable";
-  const loaderVersion =
-    rt.manifest?.neoforge || inst.neoforgeVersion || inst.loader;
+  const resolvedForge = rt.manifest?.forge || inst.forgeVersion;
+  const resolvedNeoForge = rt.manifest?.neoforge || inst.neoforgeVersion;
+  const loaderVersion = resolvedForge
+    ? `Forge ${resolvedForge}`
+    : resolvedNeoForge || inst.loader;
 
   return (
     <section
@@ -173,6 +177,7 @@ export default function InstanceHero({
       </div>
 
       <div className="relative shrink-0 space-y-3 p-4 pt-2">
+        <EventCountdownBanner inst={inst} />
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div className="min-w-0 flex-1 basis-64">
             <p className="max-w-xl text-sm text-white/85">{inst.description}</p>

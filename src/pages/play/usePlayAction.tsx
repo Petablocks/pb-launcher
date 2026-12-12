@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { CheckCircle2, DownloadCloud, Loader2, LogIn, Play, RefreshCw } from "lucide-react";
+import { CheckCircle2, DownloadCloud, Loader2, Lock, LogIn, Play, RefreshCw } from "lucide-react";
 import { DISCORD_INVITE_URL } from "../../components/AccountMenu";
 import { DiscordLogo } from "../../components/BrandIcons";
 import { Instance } from "../../instances";
@@ -27,12 +27,15 @@ export function usePlayAction(inst: Instance): PlayAction {
     session,
     restoringSession,
     discordStatus,
+    discordError,
+    liveEventStatus,
     runtimeOf,
     activeInstanceId,
     instances,
     play,
     setAccountOpen,
     refreshDiscord,
+    refreshLiveEvent,
   } = useLauncher();
   const rt = runtimeOf(inst.id);
   const { hasUpdate, needsInstall } = getVersionInfo(rt);
@@ -80,17 +83,35 @@ export function usePlayAction(inst: Instance): PlayAction {
     };
   }
 
-  const blocker = getPlayBlocker(inst, session, discordStatus);
+  const blocker = getPlayBlocker(inst, session, discordStatus, discordError, liveEventStatus);
   if (blocker) {
     const joinDiscord = blocker.kind === "join-discord";
-    const discordStep = joinDiscord || blocker.kind === "link-discord";
+    const openDiscordForEvent =
+      blocker.kind === "event-locked" && Boolean(discordStatus?.linked && discordStatus.inGuild);
+    const retryCheck = blocker.kind === "verify-discord";
+    const discordStep =
+      joinDiscord ||
+      blocker.kind === "link-discord" ||
+      (blocker.kind === "event-locked" && !discordStatus?.linked);
     return {
       label: blocker.action,
-      icon: discordStep ? <DiscordLogo size={iconSize} /> : <LogIn size={iconSize} />,
+      icon: openDiscordForEvent ? (
+        <Lock size={iconSize} />
+      ) : retryCheck ? (
+        <RefreshCw size={iconSize} />
+      ) : discordStep ? (
+        <DiscordLogo size={iconSize} />
+      ) : (
+        <LogIn size={iconSize} />
+      ),
       onClick: () => {
-        if (joinDiscord) {
+        if (joinDiscord || openDiscordForEvent) {
           openExternal(DISCORD_INVITE_URL);
           refreshDiscord();
+          refreshLiveEvent();
+        } else if (retryCheck) {
+          refreshDiscord();
+          refreshLiveEvent();
         } else {
           setAccountOpen(true);
         }

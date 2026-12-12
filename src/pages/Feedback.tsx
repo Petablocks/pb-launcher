@@ -47,6 +47,13 @@ const REPORT_TARGETS: {
     desc: "In-game mods, recipes, trains, kinetics, or Create 2 crashes",
     instanceId: "petablocks-create2",
   },
+  {
+    id: "petabyte-live",
+    label: "PETABYTE.live Live Experience",
+    repo: "Petablocks/pb-modpacks",
+    desc: "Stage lighting, Simple Voice Chat, shaders, or PETABYTE.live crashes",
+    instanceId: "petabyte-live",
+  },
 ];
 
 const CATEGORIES: {

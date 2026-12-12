@@ -36,7 +36,10 @@ pub struct LauncherManifest {
     pub name: String,
     pub minecraft: String,
     pub loader: String,
+    #[serde(default)]
     pub neoforge: String,
+    #[serde(default)]
+    pub forge: String,
     pub mrpack_url: String,
     #[serde(default)]
     pub mrpack_sha256: Option<String>,
@@ -154,6 +157,13 @@ pub async fn fetch_manifest(
         {
             candidate_urls.push(latest_url);
         }
+    } else if instance_id == "petabyte-live" {
+        if let Some(latest_url) =
+            fetch_latest_modpack_asset_url(client, "live-v", "launcher-manifest-petabytelive.json")
+                .await
+        {
+            candidate_urls.push(latest_url);
+        }
     }
     let trimmed = manifest_url.trim();
     if !trimmed.is_empty() && is_allowed_download_url(trimmed) {
@@ -176,6 +186,11 @@ pub async fn fetch_manifest(
         let c2_launcher = "https://github.com/Petablocks/pb-launcher/releases/latest/download/launcher-manifest-create2.json".to_string();
         if !candidate_urls.contains(&c2_launcher) {
             candidate_urls.push(c2_launcher);
+        }
+    } else if instance_id == "petabyte-live" {
+        let live_dist = "https://github.com/Petablocks/pb-modpacks/releases/latest/download/launcher-manifest-petabytelive.json".to_string();
+        if !candidate_urls.contains(&live_dist) {
+            candidate_urls.push(live_dist);
         }
     }
 
@@ -230,6 +245,17 @@ pub async fn fetch_changelog(instance_id: &str, changelog_url: &str) -> Result<S
     } else if instance_id == "petablocks-create2" {
         if let Some(latest_url) =
             fetch_latest_modpack_asset_url(client, "create2-v", "CHANGELOG.md").await
+        {
+            candidate_urls.push(latest_url);
+        }
+    } else if instance_id == "petabyte-live" {
+        if let Some(latest_url) =
+            fetch_latest_modpack_asset_url(client, "live-v", "CHANGELOG.md").await
+        {
+            candidate_urls.push(latest_url);
+        }
+        if let Some(latest_url) =
+            fetch_latest_modpack_asset_url(client, "live-v", "CHANGELOG-petabytelive.md").await
         {
             candidate_urls.push(latest_url);
         }

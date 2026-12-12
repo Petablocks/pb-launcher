@@ -2,7 +2,12 @@ import bundledConfig from "../launcher-config.json";
 import { invoke } from "@tauri-apps/api/core";
 import { inTauri } from "./auth";
 
-export type AccessPolicy = "public" | "discord_linked" | "beta_role" | "patreon_role";
+export type AccessPolicy =
+  | "public"
+  | "discord_linked"
+  | "beta_role"
+  | "patreon_role"
+  | "event_window";
 
 export interface AlternateServer {
   id: string;
@@ -17,6 +22,7 @@ export interface Instance {
   alternateServers?: AlternateServer[];
   minecraftVersion: string;
   neoforgeVersion?: string;
+  forgeVersion?: string;
   loader: string;
   loaderIcon?: string;
   manifestUrl: string;
@@ -59,7 +65,8 @@ export const INSTANCES: Instance[] = BUNDLED_CONFIG.instances;
 export const getLauncherConfig = (): Promise<LauncherConfig> =>
   inTauri ? invoke<LauncherConfig>("launcher_config_get") : Promise.resolve(BUNDLED_CONFIG);
 
-/** Whether launching this instance requires a linked Discord account with guild membership. */
+/** Whether launching this instance unconditionally requires a linked Discord account with guild membership. */
 export function requiresDiscord(inst: Instance): boolean {
-  return (inst.accessPolicy ?? "beta_role") !== "public";
+  const policy = inst.accessPolicy ?? "beta_role";
+  return policy !== "public" && policy !== "event_window";
 }

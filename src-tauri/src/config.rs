@@ -44,6 +44,8 @@ pub struct InstanceConfig {
     pub minecraft_version: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub neoforge_version: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub forge_version: Option<String>,
     #[serde(default)]
     pub loader: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -129,7 +131,7 @@ fn is_allowed_image(src: &str) -> bool {
         .and_then(|rest| rest.split('/').next())
         .is_some_and(|host| {
             let host = host.to_ascii_lowercase();
-            host.ends_with(".petablocks.com")
+            (host.ends_with(".petablocks.com") || host.ends_with(".petabyte.live"))
                 && host
                     .chars()
                     .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
@@ -161,6 +163,9 @@ fn validate_instance(mut inst: InstanceConfig) -> Result<InstanceConfig, String>
     if let Some(nf) = inst.neoforge_version.as_deref() {
         validate_version_token("neoforge version", nf)?;
     }
+    if let Some(fg) = inst.forge_version.as_deref() {
+        validate_version_token("forge version", fg)?;
+    }
     if let Some(url) = inst.changelog_url.as_deref() {
         if !is_allowed_download_url(url.trim()) {
             return Err("changelog URL not allowed".into());
@@ -179,7 +184,7 @@ fn validate_instance(mut inst: InstanceConfig) -> Result<InstanceConfig, String>
     if let Some(policy) = inst.access_policy.as_deref() {
         if !matches!(
             policy,
-            "public" | "discord_linked" | "beta_role" | "patreon_role"
+            "public" | "discord_linked" | "beta_role" | "patreon_role" | "event_window"
         ) {
             return Err(format!("unknown access policy: {policy}"));
         }
@@ -335,6 +340,7 @@ mod tests {
     fn access_policy_defaults_to_gated() {
         assert_eq!(instance_access_policy("petablocks-s2"), "discord_linked");
         assert_eq!(instance_access_policy("petablocks-create2"), "public");
+        assert_eq!(instance_access_policy("petabyte-live"), "event_window");
         assert_eq!(instance_access_policy("unknown-instance"), "discord_linked");
     }
 

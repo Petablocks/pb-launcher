@@ -405,6 +405,11 @@ async fn maintenance_status() -> Result<community::MaintenanceResponse, String> 
     community::fetch_maintenance_status().await
 }
 
+#[tauri::command]
+async fn live_events_status() -> Result<community::LiveEventStatus, String> {
+    community::fetch_live_events().await
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Migrate legacy %APPDATA% (Roaming) data to %LOCALAPPDATA% on first launch
@@ -494,7 +499,8 @@ pub fn run() {
             splash_complete,
             discord_check_link,
             discord_request_link_code,
-            maintenance_status
+            maintenance_status,
+            live_events_status
         ])
         .run(tauri::generate_context!())
         .expect("error while running PETABLOCKS Launcher");

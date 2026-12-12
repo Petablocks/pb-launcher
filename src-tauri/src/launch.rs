@@ -32,7 +32,10 @@ const RESOURCES_BASE_URL: &str = "https://resources.download.minecraft.net";
 pub struct LaunchRequest {
     pub instance_id: String,
     pub minecraft_version: String,
+    #[serde(default)]
     pub neoforge_version: String,
+    #[serde(default)]
+    pub forge_version: String,
     pub server_address: String,
     pub session: Session,
     /// Display name used for Discord Rich Presence (falls back to a generic label).
@@ -493,6 +496,121 @@ async fn setup_neoforge(
     Ok(nf_json)
 }
 
+async fn setup_forge(
+    app: &AppHandle,
+    instance_id: &str,
+    client: &Client,
+    java_exe: &Path,
+    mc_version: &str,
+    forge_version: &str,
+    root: &Path,
+) -> Result<Value, String> {
+    validate_version_token("minecraft_version", mc_version)?;
+    validate_version_token("forge_version", forge_version)?;
+    let profile_id = format!("{mc_version}-forge-{forge_version}");
+    let fg_version_dir = root.join("versions").join(&profile_id);
+    let fg_json_path = fg_version_dir.join(format!("{profile_id}.json"));
+
+    if !fg_json_path.exists() {
+        emit_launch_status(
+            app,
+            Some(instance_id),
+            &format!(
+                "Installing Forge {forge_version} for Minecraft {mc_version} (one-time setup)..."
+            ),
+        );
+
+        let profiles_path = root.join("launcher_profiles.json");
+        if !profiles_path.exists() {
+            atomic_write(&profiles_path, br#"{"profiles":{}}"#)?;
+        }
+
+        let full_ver = format!("{mc_version}-{forge_version}");
+        let installer_url = format!(
+            "https://maven.minecraftforge.net/net/minecraftforge/forge/{full_ver}/forge-{full_ver}-installer.jar"
+        );
+        let installer_jar = root
+            .join("cache")
+            .join(format!("forge-{full_ver}-installer.jar"));
+
+        // Mandatory fail-closed SHA-1 verification before executing the Forge installer jar.
+        let sha1_resp = client
+            .get(format!("{installer_url}.sha1"))
+            .send()
+            .await
+            .and_then(|r| r.error_for_status())
+            .map_err(|e| format!("Failed to fetch Forge installer SHA-1 checksum: {e}"))?;
+        let sha1_text = sha1_resp
+            .text()
+            .await
+            .map_err(|e| format!("Failed reading Forge installer SHA-1: {e}"))?;
+        let installer_sha1: String = sha1_text.trim().chars().take(40).collect();
+        if installer_sha1.len() != 40 || !installer_sha1.chars().all(|c| c.is_ascii_hexdigit()) {
+            return Err(
+                "Forge Maven returned an invalid SHA-1 checksum; refusing to execute unverified installer."
+                    .into(),
+            );
+        }
+
+        ensure_file(
+            client,
+            &installer_url,
+            &installer_jar,
+            Some(&installer_sha1),
+        )
+        .await?;
+
+        let mut cmd = TokioCommand::new(java_exe);
+        cmd.arg("-jar")
+            .arg(&installer_jar)
+            .arg("--installClient")
+            .arg(root)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        #[cfg(windows)]
+        cmd.creation_flags(0x08000000);
+
+        let status = cmd
+            .status()
+            .await
+            .map_err(|e| format!("Failed to run Forge installer: {e}"))?;
+
+        if !status.success() {
+            return Err(format!("Forge installer exited with status {status}"));
+        }
+    }
+
+    let txt = fs::read_to_string(&fg_json_path)
+        .map_err(|e| format!("Failed reading Forge version profile: {e}"))?;
+    let fg_json: Value = serde_json::from_str(&txt).map_err(|e| e.to_string())?;
+
+    let libs_dir = root.join("libraries");
+    let mut tasks = Vec::new();
+    if let Some(libs) = fg_json["libraries"].as_array() {
+        for lib in libs {
+            if let Some(artifact) = lib["downloads"]["artifact"].as_object() {
+                if let (Some(path), Some(url)) = (
+                    artifact.get("path").and_then(|v| v.as_str()),
+                    artifact.get("url").and_then(|v| v.as_str()),
+                ) {
+                    if !url.is_empty() && !path.contains("..") {
+                        let sha = artifact
+                            .get("sha1")
+                            .and_then(|v| v.as_str())
+                            .map(String::from);
+                        tasks.push((url.to_string(), libs_dir.join(path), sha));
+                    }
+                }
+            }
+        }
+    }
+    if !tasks.is_empty() {
+        download_batch(client, tasks).await?;
+    }
+
+    Ok(fg_json)
+}
+
 fn expand_placeholders(arg: &str, vars: &HashMap<&str, String>) -> String {
     let mut out = arg.to_string();
     for (k, v) in vars {
@@ -595,8 +713,12 @@ fn apply_manifest_versions(
         req.minecraft_version = mc.to_string();
     }
     let nf = m.neoforge.trim();
-    if validate_version_token("neoforge_version", nf).is_ok() {
+    if !nf.is_empty() && validate_version_token("neoforge_version", nf).is_ok() {
         req.neoforge_version = nf.to_string();
+    }
+    let fg = m.forge.trim();
+    if !fg.is_empty() && validate_version_token("forge_version", fg).is_ok() {
+        req.forge_version = fg.to_string();
     }
 }
 
@@ -608,6 +730,9 @@ pub async fn launch_game(app: AppHandle, mut req: LaunchRequest) -> Result<(), S
     validate_version_token("minecraft_version", &req.minecraft_version)?;
     if !req.neoforge_version.trim().is_empty() {
         validate_version_token("neoforge_version", &req.neoforge_version)?;
+    }
+    if !req.forge_version.trim().is_empty() {
+        validate_version_token("forge_version", &req.forge_version)?;
     }
 
     // 2. Acquire per-instance concurrency guard (transferred to the exit watcher once spawned)
@@ -633,7 +758,33 @@ pub async fn launch_game(app: AppHandle, mut req: LaunchRequest) -> Result<(), S
     // 4. Backend fail-closed enforcement of Discord link, account status, and role policies
     //    (skipped for instances whose access policy is public)
     let access_policy = crate::config::instance_access_policy(&req.instance_id);
-    if access_policy != "public" {
+    if access_policy == "event_window" {
+        let discord = crate::community::check_discord_link(&verified_profile.uuid)
+            .await
+            .map_err(|_| {
+                "Launch blocked: Could not verify PETABYTE.live show status with my.petablocks.com. Please check your internet connection and try again."
+                    .to_string()
+            })?;
+        if discord.account_status.as_deref().unwrap_or("active") != "active" {
+            return Err(
+                "Launch blocked: Your PETABLOCKS account is currently restricted. Contact staff on Discord if you believe this is a mistake."
+                    .into(),
+            );
+        }
+        let mut public_open = discord.live_event.as_ref().is_some_and(|ev| ev.public_open);
+        if discord.live_event.is_none() {
+            if let Ok(live) = crate::community::fetch_live_events().await {
+                public_open = live.public_open;
+            }
+        }
+        let staff_ok = discord.linked && discord.in_guild && discord.event_staff_eligible;
+        if !public_open && !staff_ok {
+            return Err(
+                "Launch blocked: PETABYTE.live doors open to the public 30 minutes before a scheduled show (until 15 minutes after it ends). Backstage access requires the Event Staff or Founder Discord role."
+                    .into(),
+            );
+        }
+    } else if access_policy != "public" {
         let discord = crate::community::check_discord_link(&verified_profile.uuid)
             .await
             .map_err(|_| {
@@ -685,11 +836,11 @@ pub async fn launch_game(app: AppHandle, mut req: LaunchRequest) -> Result<(), S
     )
     .await?;
 
-    // 7. Ensure NeoForge (skipped for Vanilla / Paper instances where neoforge_version is empty)
-    let is_vanilla = req.neoforge_version.trim().is_empty();
-    let nf_json = if is_vanilla {
-        serde_json::Value::Null
-    } else {
+    // 7. Ensure mod loader (Forge, NeoForge, or Vanilla / Paper when both are empty)
+    let has_neoforge = !req.neoforge_version.trim().is_empty();
+    let has_forge = !has_neoforge && !req.forge_version.trim().is_empty();
+    let is_vanilla = !has_neoforge && !has_forge;
+    let nf_json = if has_neoforge {
         setup_neoforge(
             &app,
             &req.instance_id,
@@ -699,6 +850,19 @@ pub async fn launch_game(app: AppHandle, mut req: LaunchRequest) -> Result<(), S
             &root,
         )
         .await?
+    } else if has_forge {
+        setup_forge(
+            &app,
+            &req.instance_id,
+            client,
+            &java_exe,
+            &req.minecraft_version,
+            &req.forge_version,
+            &root,
+        )
+        .await?
+    } else {
+        serde_json::Value::Null
     };
 
     // 8. Construct Classpath & Arguments
@@ -714,7 +878,7 @@ pub async fn launch_game(app: AppHandle, mut req: LaunchRequest) -> Result<(), S
         }
     }
 
-    if req.neoforge_version.trim().is_empty() {
+    if is_vanilla {
         let vanilla_jar = root
             .join("versions")
             .join(&req.minecraft_version)
@@ -730,10 +894,12 @@ pub async fn launch_game(app: AppHandle, mut req: LaunchRequest) -> Result<(), S
         .as_str()
         .unwrap_or(&req.minecraft_version)
         .to_string();
-    let profile_id = if is_vanilla {
-        req.minecraft_version.clone()
-    } else {
+    let profile_id = if has_neoforge {
         format!("neoforge-{}", req.neoforge_version)
+    } else if has_forge {
+        format!("{}-forge-{}", req.minecraft_version, req.forge_version)
+    } else {
+        req.minecraft_version.clone()
     };
 
     let mut vars: HashMap<&str, String> = HashMap::new();
@@ -791,10 +957,12 @@ pub async fn launch_game(app: AppHandle, mut req: LaunchRequest) -> Result<(), S
     emit_launch_status(
         &app,
         Some(&req.instance_id),
-        if is_vanilla {
-            "Starting Minecraft..."
-        } else {
+        if has_forge {
+            "Starting Minecraft (Forge)..."
+        } else if has_neoforge {
             "Starting Minecraft (NeoForge)..."
+        } else {
+            "Starting Minecraft..."
         },
     );
 

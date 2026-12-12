@@ -38,8 +38,8 @@ fn offline_status() -> ServerStatus {
     }
 }
 
-/// Restricts SLP pinging strictly to `petablocks.com` and `*.petablocks.com` so the WebView cannot
-/// use the launcher backend as an arbitrary LAN/WAN port scanner.
+/// Restricts SLP pinging strictly to official PETABLOCKS (`*.petablocks.com`) and PETABYTE.live
+/// (`*.petabyte.live`) hosts so the WebView cannot use the launcher backend as an arbitrary port scanner.
 pub fn is_allowed_server_host(host: &str) -> bool {
     let h = host.trim().trim_end_matches('.').to_ascii_lowercase();
     if h.is_empty()
@@ -49,7 +49,10 @@ pub fn is_allowed_server_host(host: &str) -> bool {
     {
         return false;
     }
-    h == "petablocks.com" || h.ends_with(".petablocks.com")
+    h == "petablocks.com"
+        || h.ends_with(".petablocks.com")
+        || h == "petabyte.live"
+        || h.ends_with(".petabyte.live")
 }
 
 /// Parses `host[:port]` or `[ipv6]:port` cleanly using `rsplit_once(':')`.
@@ -293,6 +296,9 @@ mod tests {
     fn host_allowlist_and_parsing() {
         assert!(is_allowed_server_host("s2.petablocks.com"));
         assert!(is_allowed_server_host("petablocks.com"));
+        assert!(is_allowed_server_host("mc.petabyte.live"));
+        assert!(is_allowed_server_host("petabyte.live"));
+        assert!(!is_allowed_server_host("petabyte.live.evil.com"));
         assert!(!is_allowed_server_host("127.0.0.1"));
         assert!(!is_allowed_server_host("evil.com"));
         assert_eq!(

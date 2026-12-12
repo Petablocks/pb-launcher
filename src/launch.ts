@@ -25,6 +25,7 @@ export interface LaunchRequest {
   instanceId: string;
   minecraftVersion: string;
   neoforgeVersion: string;
+  forgeVersion?: string;
   serverAddress: string;
   session: Session;
   instanceName?: string;

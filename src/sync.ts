@@ -23,6 +23,7 @@ export interface LauncherManifest {
   minecraft: string;
   loader: string;
   neoforge: string;
+  forge?: string;
   mrpackUrl: string;
   mrpackSha256?: string;
   mrpackSize?: number;

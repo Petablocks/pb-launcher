@@ -137,6 +137,56 @@ pub struct InstanceRemoteStats {
     pub last_played_at: Option<String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct LiveEventStatus {
+    #[serde(default)]
+    pub instance_id: String,
+    #[serde(default)]
+    pub window_state: String,
+    #[serde(default)]
+    pub public_open: bool,
+    #[serde(default)]
+    pub event_id: Option<String>,
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub location: Option<String>,
+    #[serde(default)]
+    pub starts_at: Option<i64>,
+    #[serde(default)]
+    pub ends_at: Option<i64>,
+    #[serde(default)]
+    pub closes_at: Option<i64>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct LiveEventsApiEnvelope {
+    pub petabyte_live: Option<LiveEventStatus>,
+}
+
+pub async fn fetch_live_events() -> Result<LiveEventStatus, String> {
+    let url = format!("{PB_AUTH_BASE_URL}/api/public/launcher/events");
+    let res = http_client()
+        .get(&url)
+        .header("Accept", "application/json")
+        .timeout(std::time::Duration::from_secs(6))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    if !res.status().is_success() {
+        return Err(format!("Events API returned HTTP {}", res.status()));
+    }
+    let body = res
+        .json::<LiveEventsApiEnvelope>()
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(body.petabyte_live.unwrap_or_default())
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DiscordLinkStatus {
@@ -152,6 +202,10 @@ pub struct DiscordLinkStatus {
     pub beta_eligible: bool,
     #[serde(default)]
     pub patreon_eligible: bool,
+    #[serde(default)]
+    pub event_staff_eligible: bool,
+    #[serde(default)]
+    pub live_event: Option<LiveEventStatus>,
     pub pending_code: Option<String>,
     #[serde(default)]
     pub stats: std::collections::HashMap<String, InstanceRemoteStats>,

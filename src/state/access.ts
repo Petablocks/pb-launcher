@@ -1,5 +1,5 @@
 import { Session } from "../auth";
-import { DiscordLinkStatus } from "../community";
+import { DiscordLinkStatus, LiveEventStatus } from "../community";
 import { Instance, requiresDiscord } from "../instances";
 
 export type PlayBlockerKind =
@@ -9,7 +9,8 @@ export type PlayBlockerKind =
   | "account-restricted"
   | "link-discord"
   | "join-discord"
-  | "role-required";
+  | "role-required"
+  | "event-locked";
 
 export interface PlayBlocker {
   kind: PlayBlockerKind;
@@ -28,6 +29,7 @@ export function getPlayBlocker(
   session: Session | null,
   discord: DiscordLinkStatus | null,
   discordError?: string | null,
+  liveEvent?: LiveEventStatus | null,
 ): PlayBlocker | null {
   if (!session) {
     return {
@@ -43,6 +45,54 @@ export function getPlayBlocker(
       action: "Sign in again",
     };
   }
+
+  if (inst.accessPolicy === "event_window") {
+    if (discord?.accountStatus && discord.accountStatus !== "active") {
+      return {
+        kind: "account-restricted",
+        message: "Your PETABLOCKS account is currently restricted. Contact staff on Discord for help.",
+        action: "Open Discord",
+      };
+    }
+    const effectiveEvent = discord?.liveEvent ?? liveEvent ?? null;
+    if (effectiveEvent?.publicOpen) {
+      return null;
+    }
+    if (discord?.linked && discord.inGuild && discord.eventStaffEligible) {
+      return null;
+    }
+    if (discordError && !discord && !effectiveEvent) {
+      return {
+        kind: "verify-discord",
+        message: "Couldn't check PETABYTE.live show status with my.petablocks.com. Check your connection and retry.",
+        action: "Retry",
+      };
+    }
+    if (!discord?.linked) {
+      return {
+        kind: "event-locked",
+        message: effectiveEvent?.startsAt
+          ? "Public doors unlock 30m before showtime. Event Staff & Founders: link Discord for backstage access."
+          : "Opens to the public during scheduled DJ shows. Event Staff & Founders: link Discord for backstage access.",
+        action: "Staff Link",
+      };
+    }
+    if (!discord.inGuild) {
+      return {
+        kind: "join-discord",
+        message: "Join the PETABLOCKS Discord server for live show schedules and backstage role checks.",
+        action: "Join Discord",
+      };
+    }
+    return {
+      kind: "event-locked",
+      message: effectiveEvent?.startsAt
+        ? "Public doors unlock automatically 30 minutes before showtime!"
+        : "Doors are currently locked between shows. Watch Discord for the next PETABYTE.live set!",
+      action: "View Discord",
+    };
+  }
+
   if (requiresDiscord(inst)) {
     if (discordError && !discord) {
       return {

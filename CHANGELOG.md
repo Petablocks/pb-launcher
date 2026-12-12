@@ -3,6 +3,17 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.7.0] - 2026-12-11
+### Added
+- **`PETABYTE.live` Instance & Custom Artwork (`launcher-config.json`, `public/cards/*`)**:
+  - Added **PETABYTE.live** (`mc.petabyte.live`, Minecraft `1.20.1` / Forge `47.4.20`) with custom stage lighting backdrop, gradient 3D logo, and Forge loader icon.
+- **Native Minecraft Forge Launch Engine (`src-tauri/src/launch.rs`, `sync/download.rs`, `sync/manifest.rs`)**:
+  - Added `setup_forge()` with fail-closed SHA-1 verification against `maven.minecraftforge.net`, headless `--installClient` provisioning, Forge library batch verification, and `live-v` manifest/changelog resolution from `Petablocks/pb-modpacks`.
+- **Scheduled Show Doors & Live Countdown UI (`EventCountdownBanner.tsx`, `access.ts`, `community.rs`)**:
+  - Added `"event_window"` access policy enforced in both the React UI and Rust launch backend.
+  - Unlocks `PETABYTE.live` for any signed-in Minecraft player 30 minutes before a scheduled Discord show, throughout the live performance, and for a 15-minute post-show afterparty, while granting 24/7 backstage access to **Founder** and **Event Staff** Discord roles.
+  - Added a live 1-second ticking countdown banner on the Play card and allowed `*.petabyte.live` server status pinging (`ping.rs`, `config.rs`).
+
 ## [2.6.0] - 2026-12-09
 ### Added
 - **pb-stats Playtime Sync (`LauncherProvider.tsx`)**:
