@@ -435,6 +435,31 @@ fn cleanup_stale_mods(base_dir: &Path, manifest: &LauncherManifest) -> Result<()
         }
     }
 
+    // Preserve bundled mods from overrides/mods/ inside the cached .mrpack
+    let instance_id = base_dir
+        .file_name()
+        .map(|f| f.to_string_lossy())
+        .unwrap_or_default();
+    let mrpack_cache = launcher_root()
+        .join("cache")
+        .join(format!("{}-{}.mrpack", instance_id, manifest.version));
+    if let Ok(file) = File::open(&mrpack_cache) {
+        if let Ok(mut archive) = zip::ZipArchive::new(file) {
+            for i in 0..archive.len() {
+                if let Ok(entry) = archive.by_index(i) {
+                    if let Some(path) = entry.enclosed_name() {
+                        if let Ok(rel) = path.strip_prefix("overrides/mods") {
+                            if let Some(fname) = rel.file_name().map(|f| f.to_string_lossy().to_string()) {
+                                allowed.insert(format!("{fname}.disabled"));
+                                allowed.insert(fname);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     if let Ok(entries) = fs::read_dir(&mods_dir) {
         for entry in entries.flatten() {
             let path = entry.path();

@@ -3,6 +3,11 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.8.2] - 2026-12-14
+### Fixed
+- **Bundled Modpack Overrides Retention (`src-tauri/src/sync/mod.rs`)**:
+  - Updated `cleanup_stale_mods` to read `overrides/mods/` from the cached `.mrpack` and preserve those `.jar` files instead of moving them to `mods/_removed/`.
+
 ## [2.8.1] - 2026-12-14
 ### Changed
 - **Flickable Server Switcher Widget (`InstanceHero.tsx`, `ReflectiveCard.tsx`)**: Replaced the static instance card with a custom `ReflectiveCard` widget featuring a `Gamepad2` icon, live server status, and left/right flick controls + dot indicators to cycle between `Main Server` and `alternateServers`.
