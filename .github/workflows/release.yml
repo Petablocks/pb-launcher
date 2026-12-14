@@ -54,6 +54,8 @@ jobs:
         with:
           workspaces: src-tauri
           shared-key: windows
+          # The Windows host keeps its user profile between jobs; cleanup would delete the installed toolchain.
+          cache-bin: "false"
           save-if: "false"
 
       - name: Run Rust unit tests

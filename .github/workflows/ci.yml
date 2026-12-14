@@ -45,6 +45,8 @@ jobs:
         with:
           workspaces: src-tauri
           shared-key: windows
+          # The Windows host keeps its user profile between jobs; cleanup would delete the installed toolchain.
+          cache-bin: "false"
       # tauri's build script expects the frontend output directory to exist.
       - run: New-Item -ItemType Directory -Force -Path dist | Out-Null
       - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
