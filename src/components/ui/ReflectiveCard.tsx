@@ -626,6 +626,7 @@ export interface ReflectiveCardProps {
   statusColor?: string;
   idLabel?: string;
   idValue?: string;
+  icon?: ReactNode;
   children?: ReactNode;
   theme?: 'dark' | 'light';
   videoSrc?: string;
@@ -659,6 +660,7 @@ const ReflectiveCard = ({
   statusColor = '#22c55e',
   idLabel = 'ID number',
   idValue = '8901 2345 6789',
+  icon,
   children,
   theme = 'dark',
   videoSrc,
@@ -1138,7 +1140,7 @@ const ReflectiveCard = ({
                     {idValue && <span className="reflective-card__value">{idValue}</span>}
                   </div>
                   <span className="reflective-card__tile">
-                    <Fingerprint size={22} strokeWidth={1.6} />
+                    {icon ?? <Fingerprint size={22} strokeWidth={1.6} />}
                   </span>
                 </div>
               )}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, Clock, FileText, RefreshCw, Sparkles, Terminal } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, Clock, FileText, Gamepad2, RefreshCw, Sparkles, Terminal } from "lucide-react";
 import { MinecraftServerIcon } from "../../components/MinecraftServerIcon";
 import { Badge, Button, cn } from "../../components/ui";
 import ReflectiveCard from "../../components/ui/ReflectiveCard";
@@ -54,6 +54,23 @@ export default function InstanceHero({
     ? { ...inst, serverAddress: activeAltServer.serverAddress }
     : inst;
 
+  const serverOptions = [
+    { id: "main", label: "Main Server", serverAddress: inst.serverAddress },
+    ...(inst.alternateServers?.map((s) => ({
+      id: s.id,
+      label: s.label,
+      serverAddress: s.serverAddress,
+    })) ?? []),
+  ];
+  const activeServerIdx = Math.max(0, serverOptions.findIndex((s) => s.id === selectedServerId));
+  const activeServerOption = serverOptions[activeServerIdx] ?? serverOptions[0];
+  const activeServerStatus = serverStatus[effectiveInst.serverAddress] ?? serverStatus[inst.id];
+  const stepServer = (delta: number) => {
+    if (serverOptions.length <= 1) return;
+    const nextIdx = (activeServerIdx + delta + serverOptions.length) % serverOptions.length;
+    selectServer(serverOptions[nextIdx].id);
+  };
+
   const rt = runtimeOf(inst.id);
   const action = usePlayAction(effectiveInst);
   const { hasUpdate, latestVersion, installedVersion } = getVersionInfo(rt);
@@ -78,19 +95,86 @@ export default function InstanceHero({
 
       <div className="hidden lg:block absolute right-6 top-16 z-10">
         <ReflectiveCard
-          name={inst.name}
-          role={loaderVersion}
-          badge={inst.badge ?? "Instance"}
-          status={playable ? "Ready" : "Coming Soon"}
-          statusColor={playable ? "#22c55e" : "#f59e0b"}
-          idLabel="Version"
-          idValue={installedVersion ? `v${installedVersion}` : latestVersion ? `v${latestVersion}` : "N/A"}
-          tint="#38bdf8"
-          width={240}
-          height={170}
+          tint={activeServerStatus?.online ? "#38bdf8" : "#94a3b8"}
+          width={280}
+          height={185}
           radius={18}
           tiltStrength={10}
-        />
+        >
+          <div className="flex h-full flex-col justify-between text-white">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-white/90">
+                <Gamepad2 size={14} className="text-pb-cyan" />
+                {inst.badge ?? "Instance"}
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-white/70">
+                <span
+                  className={cn(
+                    "h-2 w-2 rounded-full",
+                    activeServerStatus?.online ? "bg-emerald-400" : "bg-zinc-400",
+                  )}
+                />
+                {activeServerStatus?.online
+                  ? "Online"
+                  : playable
+                    ? "Ready"
+                    : "Coming Soon"}
+              </span>
+            </div>
+
+            <div className="my-auto">
+              <div className="text-[11px] font-medium uppercase tracking-wider text-white/50">
+                {serverOptions.length > 1 ? "Selected Server" : "Modpack"}
+              </div>
+              <div className="mt-0.5 truncate text-lg font-bold tracking-tight text-white">
+                {serverOptions.length > 1 ? activeServerOption.label : inst.name}
+              </div>
+              <div className="truncate text-xs text-white/60">
+                {loaderVersion} · {installedVersion ? `v${installedVersion}` : latestVersion ? `v${latestVersion}` : "Not installed"}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <span className="truncate font-mono text-[11px] text-white/55">
+                {effectiveInst.serverAddress || inst.id}
+              </span>
+              {serverOptions.length > 1 && (
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    aria-label="Previous server"
+                    onClick={() => stepServer(-1)}
+                    className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md bg-white/10 text-white/80 transition hover:bg-white/20 hover:text-white"
+                  >
+                    <ChevronLeft size={14} />
+                  </button>
+                  <div className="flex items-center gap-1 px-1">
+                    {serverOptions.map((opt, idx) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        aria-label={`Select ${opt.label}`}
+                        onClick={() => selectServer(opt.id)}
+                        className={cn(
+                          "h-1.5 rounded-full transition-all cursor-pointer",
+                          idx === activeServerIdx ? "w-3 bg-pb-cyan" : "w-1.5 bg-white/30 hover:bg-white/50",
+                        )}
+                      />
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Next server"
+                    onClick={() => stepServer(1)}
+                    className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md bg-white/10 text-white/80 transition hover:bg-white/20 hover:text-white"
+                  >
+                    <ChevronRight size={14} />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </ReflectiveCard>
       </div>
 
       <div className="relative flex shrink-0 items-center justify-between gap-2 p-4">
