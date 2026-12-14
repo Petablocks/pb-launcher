@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, Clock, FileText, RefreshCw, Sparkles, Terminal } from "lucide-react";
 import { MinecraftServerIcon } from "../../components/MinecraftServerIcon";
 import { Badge, Button, cn } from "../../components/ui";
+import ReflectiveCard from "../../components/ui/ReflectiveCard";
 import { Instance } from "../../instances";
 import { formatPlaytime, pluralize } from "../../lib/format";
 import { getVersionInfo, useLauncher } from "../../state/LauncherProvider";
@@ -74,6 +75,23 @@ export default function InstanceHero({
         style={{ backgroundImage: `url(${inst.bgImage})` }}
       />
       <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-pb-deep via-pb-deep/60 to-pb-deep/10" />
+
+      <div className="hidden lg:block absolute right-6 top-16 z-10">
+        <ReflectiveCard
+          name={inst.name}
+          role={loaderVersion}
+          badge={inst.badge ?? "Instance"}
+          status={playable ? "Ready" : "Coming Soon"}
+          statusColor={playable ? "#22c55e" : "#f59e0b"}
+          idLabel="Version"
+          idValue={installedVersion ? `v${installedVersion}` : latestVersion ? `v${latestVersion}` : "N/A"}
+          tint="#38bdf8"
+          width={240}
+          height={170}
+          radius={18}
+          tiltStrength={10}
+        />
+      </div>
 
       <div className="relative flex shrink-0 items-center justify-between gap-2 p-4">
         <div className="flex flex-wrap items-center gap-2">

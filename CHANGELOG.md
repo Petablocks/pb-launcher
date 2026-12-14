@@ -3,6 +3,11 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.8.0] - 2026-12-14
+### Added
+- **ReflectiveCard UI Component (`src/components/ui/ReflectiveCard.tsx`)**: Added a WebGL2 3D-tilting metallic card component with specular glare and brushed-metal surface shaders.
+- **Instance Pass (`InstanceHero.tsx`)**: Integrated `ReflectiveCard` into the Play hero to display the selected modpack's loader, readiness status, and version.
+
 ## [2.7.0] - 2026-12-11
 ### Added
 - **`PETABYTE.live` Instance & Custom Artwork (`launcher-config.json`, `public/cards/*`)**:
