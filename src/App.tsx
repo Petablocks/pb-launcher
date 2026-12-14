@@ -14,6 +14,7 @@ import {
 import AccountMenu from "./components/AccountMenu";
 import { BuyMeACoffeeLogo } from "./components/BrandIcons";
 import MaintenanceBanner from "./components/MaintenanceBanner";
+import WrappedBanner from "./components/WrappedBanner";
 import TitleBar from "./components/TitleBar";
 import WhatsNewModal, { shouldShowWhatsNew } from "./components/WhatsNewModal";
 import { Alert, Badge, Button, IconButton, cn } from "./components/ui";
@@ -99,6 +100,7 @@ function Shell() {
       <TitleBar />
 
       <MaintenanceBanner />
+      <WrappedBanner />
 
       {updateInfo?.updateAvailable && (
         <div
