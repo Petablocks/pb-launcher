@@ -217,15 +217,8 @@ async fn sync_instance_inner(
         }
     }
 
-    // 3. Apply overrides from .mrpack if version changed or if shaderpacks/options are missing
-    let shaderpacks_dir = base_dir.join("shaderpacks");
-    let has_shaderpacks = fs::read_dir(&shaderpacks_dir)
-        .map(|mut d| d.any(|e| e.is_ok()))
-        .unwrap_or(false);
-    let needs_overrides = state_snapshot.installed_version.as_deref() != Some(&manifest.version)
-        || !has_shaderpacks
-        || !base_dir.join("options.txt").exists();
-    if needs_overrides {
+    // 3. Apply overrides from .mrpack (preserves existing options.txt & servers.dat)
+    {
         emit("overrides", 0, 1, "Applying modpack configs & overrides...");
         if let Err(e) = apply_mrpack_overrides(&instance_id, &base_dir, &manifest).await {
             log_event("ERROR", &format!("Overrides failed for {instance_id}: {e}"));
