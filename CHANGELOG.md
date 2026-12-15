@@ -3,6 +3,11 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.8.4] - 2026-12-15
+
+### Fixed
+- **Non-Rate-Limited Manifest Fetching**: Fetch `petablocks-s2` manifest from `raw.githubusercontent.com/Petablocks/pb-modpacks/main/launcher-manifest.json` first, avoiding GitHub's 60 req/hr unauthenticated `api.github.com` rate limit.
+
 ## [2.8.3] - 2026-12-15
 ### Fixed
 - **Always Apply Modpack Overrides on Sync (`src-tauri/src/sync/mod.rs`)**:

@@ -145,6 +145,10 @@ pub async fn fetch_manifest(
         }
     }
     if instance_id == "petablocks-s2" {
+        candidate_urls.push(
+            "https://raw.githubusercontent.com/Petablocks/pb-modpacks/main/launcher-manifest.json"
+                .to_string(),
+        );
         if let Some(latest_url) =
             fetch_latest_modpack_asset_url(client, "s2-v", "launcher-manifest.json").await
         {
